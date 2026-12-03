@@ -118,6 +118,16 @@ public class FitsReviewRegressionTests
             FitsHeader.Read(new MemoryStream(blank), new FitsReadOptions(MaxHeaderBlocks: 3)));
     }
 
+    [Theory]
+    [InlineData("é")]
+    [InlineData("two\nlines")]
+    public void SetComment_validates_the_text_as_Set_does(string comment)
+    {
+        var h = new FitsHeader().Set("A", 1, "first");
+        Assert.Throws<ArgumentException>(() => h.SetComment("A", comment));
+        Assert.Equal("first", h.Find("A")!.Comment);
+    }
+
     [Fact]
     public void SetComment_sets_and_clears_comments()
     {

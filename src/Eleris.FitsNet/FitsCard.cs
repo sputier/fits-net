@@ -170,7 +170,7 @@ public sealed class FitsCard
         return text;
     }
 
-    private static string? ValidateText(string? text, string paramName)
+    internal static string? ValidateText(string? text, string paramName)
     {
         if (text is null) return null;
         foreach (char c in text)
