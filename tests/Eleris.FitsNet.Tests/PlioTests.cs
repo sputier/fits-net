@@ -80,9 +80,19 @@ public class PlioTests
     {
         int[] data = [0, PlioCodec.MaxValue, 0, PlioCodec.MaxValue, 1, 4096, 4097, 1, 8192, 8191];
         Assert.Equal(data, PlioCodec.Decode(PlioCodec.Encode(data), data.Length));
-        // negative pixels are not representable and are stored as 0
-        Assert.Equal([0, 0, 3], PlioCodec.Decode(PlioCodec.Encode([-5, 0, 3]), 3));
+        // negative pixels are not representable: refused, never stored as 0
+        Assert.Throws<FitsException>(() => PlioCodec.Encode([-5, 0, 3]));
+        Assert.Throws<FitsException>(() => PlioCodec.Encode([0, 3, 3, -1]));
         Assert.Throws<FitsException>(() => PlioCodec.Encode([PlioCodec.MaxValue + 1]));
+    }
+
+    [Fact]
+    public void Compressing_an_image_with_negative_stored_values_is_refused()
+    {
+        var plio = new CompressionOptions { Algorithm = CompressionAlgorithm.Plio };
+        Assert.Throws<FitsException>(() => CompressedImageHdu.Create<short>([1, 2, -3, 4], [4], plio));
+        // unsigned 16-bit pixels are stored offset by 32768: those below it are negative on disk
+        Assert.Throws<FitsException>(() => CompressedImageHdu.Create<ushort>([1, 2], [2], plio));
     }
 
     [Fact]
