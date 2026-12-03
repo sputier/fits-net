@@ -151,6 +151,8 @@ public sealed class WorldCoordinateSystem
         RadeSys = h.Get<string>("RADESYS" + a)?.Trim() ?? (a.Length == 0 ? h.Get<string>("RADECSYS")?.Trim() : null);
         // the standard's default for equatorial coordinates: FK4 before 1984, FK5 from 1984, ICRS when no equinox is given
         if (RadeSys is null && _lng >= 0 && CoordinateType(_ctype[_lng]) == "RA--") RadeSys = Equinox is { } year ? (year < 1984.0 ? "FK4" : "FK5") : "ICRS";
+        // and the default of the equinox of the systems that have one
+        Equinox ??= RadeSys switch { "FK4" or "FK4-NO-E" => 1950.0, "FK5" => 2000.0, _ => null };
         string suffix = _lng >= 0 && _ctype[_lng].Length > 8 ? _ctype[_lng][8..] : "";
         // SIP is written after the projection code of both celestial axes, on the primary description and on the first two pixel axes
         if (suffix == "-SIP" && _tpv is null && _ctype[_lat].EndsWith("-SIP", StringComparison.Ordinal) && a.Length == 0 && _lng <= 1 && _lat <= 1)
@@ -210,7 +212,10 @@ public sealed class WorldCoordinateSystem
     /// <summary>Reference system of the celestial coordinates (RADESYSa), such as <c>ICRS</c> or <c>FK5</c>.</summary>
     public string? RadeSys { get; }
 
-    /// <summary>Equinox of the celestial coordinates in years (EQUINOXa), if given.</summary>
+    /// <summary>
+    /// Equinox of the celestial coordinates in years (EQUINOXa). When it is not given: 1950 for FK4 and FK4-NO-E, 2000 for FK5, as the
+    /// standard says; null for the other systems.
+    /// </summary>
     public double? Equinox { get; }
 
     /// <summary>LONPOLEa as given in the header (null: default).</summary>
