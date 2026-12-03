@@ -92,10 +92,11 @@ internal static class PlioCodec
         int i0 = 0;
         while (i0 < pixels.Length)
         {
-            int v = Math.Max(0, pixels[i0]);
+            int v = pixels[i0];
+            if (v < 0) throw new FitsException($"PLIO_1 stores no negative values, found {v}: the stored values must be from 0 to {MaxValue}.");
             if (v > MaxValue) throw new FitsException($"PLIO_1 supports pixel values up to {MaxValue}, found {v}.");
             int run = 1;
-            while (i0 + run < pixels.Length && Math.Max(0, pixels[i0 + run]) == v) run++;
+            while (i0 + run < pixels.Length && pixels[i0 + run] == v) run++;
 
             if (v == 0)
             {
