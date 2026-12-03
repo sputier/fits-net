@@ -118,7 +118,7 @@ public int RiceBlockSize { get; set; }
 <a id="eleris-fitsnet-compression-compressionoptions-tileshape"></a>
 ### `TileShape`
 
-The tile size along each axis (ZTILEn). Default: one row of the image per tile, except for HCOMPRESS where tiles of 16 rows are used (it needs two dimensions).
+The tile size along each axis (ZTILEn). Default: one row of the image per tile, except for HCOMPRESS where tiles of 16 rows are used (it needs two dimensions). A tile holds at most 2^28 (268,435,456) pixels.
 
 ```csharp
 public long[]? TileShape { get; set; }

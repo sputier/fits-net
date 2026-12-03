@@ -40,14 +40,14 @@ internal sealed class TileGrid
     }
 
     /// <summary>Number of pixels of the largest tile.</summary>
-    public double MaxTilePixels
+    public double MaxTilePixels => LargestTilePixels(Axes, TileShape);
+
+    /// <summary>Number of pixels of the largest tile: along an axis, a tile never holds more than the image.</summary>
+    public static double LargestTilePixels(long[] axes, long[] tileShape)
     {
-        get
-        {
-            double n = 1;
-            for (int i = 0; i < Axes.Length; i++) n *= Math.Min(TileShape[i], Math.Max(1, Axes[i]));
-            return n;
-        }
+        double n = 1;
+        for (int i = 0; i < axes.Length; i++) n *= Math.Min(tileShape[i], Math.Max(1, axes[i]));
+        return n;
     }
 
     public long PixelCount => Axes.Length == 0 ? 0 : _strides[^1] * Axes[^1];
