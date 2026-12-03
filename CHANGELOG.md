@@ -41,6 +41,7 @@ same as before, byte for byte, except where noted.
   left unquantized for an integer algorithm (it threw an `InvalidOperationException`).
 - `WorldCoordinateSystem.Equinox` has the default of the standard when `EQUINOX` is missing: 1950 for `FK4` and `FK4-NO-E`,
   2000 for `FK5`. It was `null`.
+- `CompressedImageHdu.Compress` and `ImageHdu.Compress` have an overload that takes a `CancellationToken`.
 
 ## 0.3.0
 

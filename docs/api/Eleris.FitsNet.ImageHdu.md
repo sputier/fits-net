@@ -29,6 +29,7 @@ public sealed class ImageHdu : Hdu
 | Member | Description |
 | --- | --- |
 | [`Compress(CompressionOptions)`](#eleris-fitsnet-imagehdu-compress-eleris-fitsnet-compression-compressionoptions) | Tile-compresses this image (see [`CompressedImageHdu.Compress`](Eleris.FitsNet.CompressedImageHdu.md#eleris-fitsnet-compressedimagehdu-compress-eleris-fitsnet-imagehdu-eleris-fitsnet-compression-compressionoptions)). |
+| [`Compress(CompressionOptions, CancellationToken)`](#eleris-fitsnet-imagehdu-compress-eleris-fitsnet-compression-compressionoptions-system-threading-cancellationtoken) | Tile-compresses this image, checking `cancellationToken` (see [`CompressedImageHdu.Compress`](Eleris.FitsNet.CompressedImageHdu.md#eleris-fitsnet-compressedimagehdu-compress-eleris-fitsnet-imagehdu-eleris-fitsnet-compression-compressionoptions-system-threading-cancellationtoken)). |
 | [`Create<T>(ReadOnlySpan<T>, long[])`](#eleris-fitsnet-imagehdu-create-1-system-readonlyspan-0-system-int64) | Creates an image from pixels. |
 | [`CreateFromPlanes<T>(IReadOnlyList<ReadOnlyMemory<T>>, long[])`](#eleris-fitsnet-imagehdu-createfromplanes-1-system-collections-generic-ireadonlylist-system-readonlymemory-0-system-int64) | Creates an image from planes, without copying them: a plane is all the pixels that share one index on the last axis (the planes of a cube, the rows of a 2D image). |
 | [`ReadPixels<T>()`](#eleris-fitsnet-imagehdu-readpixels-1) | Reads physical pixel values. |
@@ -101,6 +102,24 @@ public CompressedImageHdu Compress(CompressionOptions? options = null)
 **Parameters**
 
 - `options` — The compression options, or null for Rice compression with default settings.
+
+<a id="eleris-fitsnet-imagehdu-compress-eleris-fitsnet-compression-compressionoptions-system-threading-cancellationtoken"></a>
+### `Compress(CompressionOptions, CancellationToken)`
+
+Tile-compresses this image, checking `cancellationToken` (see [`CompressedImageHdu.Compress`](Eleris.FitsNet.CompressedImageHdu.md#eleris-fitsnet-compressedimagehdu-compress-eleris-fitsnet-imagehdu-eleris-fitsnet-compression-compressionoptions-system-threading-cancellationtoken)).
+
+```csharp
+public CompressedImageHdu Compress(CompressionOptions? options, CancellationToken cancellationToken)
+```
+
+**Parameters**
+
+- `options` — The compression options, or null for Rice compression with default settings.
+- `cancellationToken` — The token that cancels the compression.
+
+**Exceptions**
+
+- [`OperationCanceledException`](https://learn.microsoft.com/dotnet/api/system.operationcanceledexception) — `cancellationToken` was cancelled.
 
 <a id="eleris-fitsnet-imagehdu-create-1-system-readonlyspan-0-system-int64"></a>
 ### `Create<T>(ReadOnlySpan<T>, long[])`
