@@ -82,7 +82,7 @@ Which method reads which column:
 
 Using the wrong method for a column throws an `InvalidOperationException` that names the right one.
 
-A column with `repeat` values per cell is returned flat: the values of row 0, then the values of row 1, and so on. `Dimensions` (the `TDIM` keyword) gives the shape of one cell, with the first axis varying fastest.
+A column with `repeat` values per cell is returned flat: the values of row 0, then the values of row 1, and so on. `Dimensions` (the `TDIM` keyword) gives the shape of one cell, with the first axis varying fastest. It cannot describe more elements than a cell holds.
 
 <!-- example: Tables.Arrays -->
 ```csharp
