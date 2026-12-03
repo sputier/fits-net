@@ -314,8 +314,16 @@ public class CompressionTests
         var d = CompressedImageHdu.Create<double>(pixels.Select(x => x * 1.0000001).ToArray(), [64, 32],
             new CompressionOptions { Algorithm = CompressionAlgorithm.Gzip1, Quantization = QuantizationMethod.None });
         Assert.Equal(pixels.Select(x => x * 1.0000001), d.ReadPixels<double>());
-        Assert.Throws<InvalidOperationException>(() =>
+        var error = Assert.Throws<ArgumentException>(() =>
             CompressedImageHdu.Create<float>(pixels, [64, 32], new CompressionOptions { Quantization = QuantizationMethod.None }));
+        Assert.Equal("options", error.ParamName);
+    }
+
+    [Fact]
+    public void An_image_without_pixels_is_a_wrong_argument()
+    {
+        Assert.Equal("image", Assert.Throws<ArgumentException>(() => CompressedImageHdu.Compress(new ImageHdu())).ParamName);
+        Assert.Equal("image", Assert.Throws<ArgumentException>(() => CompressedImageHdu.Create<short>([], [0, 4])).ParamName);
     }
 
     [Fact]

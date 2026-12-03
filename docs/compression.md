@@ -37,7 +37,7 @@ The compressed HDU is an extension: the file needs a primary HDU before it, and 
 | `Rice` | `RICE_1` | Integer images (8, 16 and 32 bits). Lossless and fast. The default. |
 | `Gzip1` | `GZIP_1` | Any type; gzip of the big-endian pixels. |
 | `Gzip2` | `GZIP_2` | Any type; gzip after grouping the bytes of equal weight. Usually smaller than `Gzip1`. |
-| `Plio` | `PLIO_1` | Masks: integer values from 0 to 2^24, as stored; any other value is refused with a `FitsException`. |
+| `Plio` | `PLIO_1` | Masks: integer values from 0 to 2^24 - 1, as stored; any other value is refused with a `FitsException`. |
 | `HCompress` | `HCOMPRESS_1` | Smooth astronomical images. Lossless when `HCompressScale` is 0, lossy otherwise. It needs two dimensions. |
 | `NoCompress` | `NOCOMPRESS` | Tiles stored as they are. |
 
@@ -57,7 +57,7 @@ The compressed HDU is an extension: the file needs a primary HDU before it, and 
 | `GzipLevel` | -1 | The zlib level of `Gzip1` and `Gzip2`, 0 to 9; -1 is the default of the runtime. See below. |
 | `MaxDegreeOfParallelism` | -1 | -1: one tile per core at a time. 1: sequential. |
 
-Invalid values throw an `ArgumentException` when compressing, before any work is done.
+Invalid values throw an `ArgumentException` when compressing, before any work is done, as do an image without pixels and floating point pixels left unquantized for `Rice`, `Plio` or `HCompress`. A type of pixel that the algorithm cannot compress throws a `NotSupportedException` (64-bit integers outside `Gzip1`, `Gzip2` and `NoCompress`; floating point with `Plio`), and a value that cannot be stored throws a `FitsException`.
 
 `Gzip1` and `Gzip2` take their time at the default level: it gives smaller files than cfitsio does (about 6 percent smaller for `Gzip2` on a 16-bit camera frame), in about twice the time of cfitsio on one core. From .NET 9, `GzipLevel = 2` gives files about as large as cfitsio's in about the same time, and a higher level trades time for size. All levels give valid files, read the same way by every library. On .NET 8 only 0 (stored), 1 (the fastest) and 9 (the smallest) differ from the default. The level is ignored by the other algorithms and by the compression of tables, which uses the default. The tiles are compressed on all the cores unless `MaxDegreeOfParallelism` says otherwise, which also divides the time.
 

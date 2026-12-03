@@ -37,6 +37,8 @@ same as before, byte for byte, except where noted.
   the table already has is kept; building a new table from the columns of such a file is refused.
 - `PLIO_1` compression refuses a negative stored value with a `FitsException`. It stored 0 instead, which lost the data. This
   includes unsigned 16-bit pixels below 32768, stored as negative numbers.
+- `Compress` throws an `ArgumentException` for an image without pixels (it threw a `FitsException`) and for floating point pixels
+  left unquantized for an integer algorithm (it threw an `InvalidOperationException`).
 
 ## 0.3.0
 
