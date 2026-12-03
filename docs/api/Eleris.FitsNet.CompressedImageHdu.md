@@ -26,6 +26,7 @@ public sealed class CompressedImageHdu : BinaryTableHdu
 | [`AddColumn(TableColumn)`](#eleris-fitsnet-compressedimagehdu-addcolumn-eleris-fitsnet-tablecolumn) | Always throws [`NotSupportedException`](https://learn.microsoft.com/dotnet/api/system.notsupportedexception): the keywords that describe the compressed form would no longer match. |
 | [`AppendRows(IReadOnlyList<TableColumn>)`](#eleris-fitsnet-compressedimagehdu-appendrows-system-collections-generic-ireadonlylist-eleris-fitsnet-tablecolumn) | Always throws [`NotSupportedException`](https://learn.microsoft.com/dotnet/api/system.notsupportedexception): the keywords that describe the compressed form would no longer match. |
 | [`Compress(ImageHdu, CompressionOptions)`](#eleris-fitsnet-compressedimagehdu-compress-eleris-fitsnet-imagehdu-eleris-fitsnet-compression-compressionoptions) | Compresses an image. |
+| [`Compress(ImageHdu, CompressionOptions, CancellationToken)`](#eleris-fitsnet-compressedimagehdu-compress-eleris-fitsnet-imagehdu-eleris-fitsnet-compression-compressionoptions-system-threading-cancellationtoken) | Compresses an image, as [`CompressedImageHdu.Compress`](#eleris-fitsnet-compressedimagehdu-compress-eleris-fitsnet-imagehdu-eleris-fitsnet-compression-compressionoptions) does, checking `cancellationToken` before reading the pixels and before each tile. |
 | [`Create(IReadOnlyList<TableColumn>)`](#eleris-fitsnet-compressedimagehdu-create-system-collections-generic-ireadonlylist-eleris-fitsnet-tablecolumn) | Not available: use [`CompressedImageHdu.Create`](#eleris-fitsnet-compressedimagehdu-create-1-system-readonlyspan-0-system-int64-eleris-fitsnet-compression-compressionoptions) or [`CompressedImageHdu.Compress`](#eleris-fitsnet-compressedimagehdu-compress-eleris-fitsnet-imagehdu-eleris-fitsnet-compression-compressionoptions) to build a compressed image. |
 | [`Create<T>(ReadOnlySpan<T>, long[], CompressionOptions)`](#eleris-fitsnet-compressedimagehdu-create-1-system-readonlyspan-0-system-int64-eleris-fitsnet-compression-compressionoptions) | Compresses pixels into a tile-compressed image (supported types: those of [`ImageHdu.Create`](Eleris.FitsNet.ImageHdu.md#eleris-fitsnet-imagehdu-create-1-system-readonlyspan-0-system-int64)). |
 | [`Decompress(int)`](#eleris-fitsnet-compressedimagehdu-decompress-system-int32) | Decompresses every tile into an ordinary image (BSCALE, BZERO, BLANK and other cards are carried over). |
@@ -123,6 +124,28 @@ public static CompressedImageHdu Compress(ImageHdu image, CompressionOptions? op
 
 **Exceptions**
 
+- [`ArgumentException`](https://learn.microsoft.com/dotnet/api/system.argumentexception) — The image has no pixels, or the options are invalid or do not fit it (floating point pixels left unquantized for an integer algorithm, a tile of more than 2^28 (268,435,456) pixels).
+- [`NotSupportedException`](https://learn.microsoft.com/dotnet/api/system.notsupportedexception) — The algorithm cannot compress this type of pixel (64-bit integers, PLIO\_1 on floating point).
+- [`FitsException`](Eleris.FitsNet.FitsException.md) — The pixels cannot be read from the source (damaged or truncated file, more than 2 GB) or stored: for PLIO\_1, a value outside 0 to 2^24 - 1. Reading the source can also throw the input and output errors of its file or stream.
+
+<a id="eleris-fitsnet-compressedimagehdu-compress-eleris-fitsnet-imagehdu-eleris-fitsnet-compression-compressionoptions-system-threading-cancellationtoken"></a>
+### `Compress(ImageHdu, CompressionOptions, CancellationToken)`
+
+Compresses an image, as [`CompressedImageHdu.Compress`](#eleris-fitsnet-compressedimagehdu-compress-eleris-fitsnet-imagehdu-eleris-fitsnet-compression-compressionoptions) does, checking `cancellationToken` before reading the pixels and before each tile.
+
+```csharp
+public static CompressedImageHdu Compress(ImageHdu image, CompressionOptions? options, CancellationToken cancellationToken)
+```
+
+**Parameters**
+
+- `image` — The image to compress; it is not modified.
+- `options` — The compression options, or null for Rice compression with default settings.
+- `cancellationToken` — The token that cancels the compression.
+
+**Exceptions**
+
+- [`OperationCanceledException`](https://learn.microsoft.com/dotnet/api/system.operationcanceledexception) — `cancellationToken` was cancelled.
 - [`ArgumentException`](https://learn.microsoft.com/dotnet/api/system.argumentexception) — The image has no pixels, or the options are invalid or do not fit it (floating point pixels left unquantized for an integer algorithm, a tile of more than 2^28 (268,435,456) pixels).
 - [`NotSupportedException`](https://learn.microsoft.com/dotnet/api/system.notsupportedexception) — The algorithm cannot compress this type of pixel (64-bit integers, PLIO\_1 on floating point).
 - [`FitsException`](Eleris.FitsNet.FitsException.md) — The pixels cannot be read from the source (damaged or truncated file, more than 2 GB) or stored: for PLIO\_1, a value outside 0 to 2^24 - 1. Reading the source can also throw the input and output errors of its file or stream.

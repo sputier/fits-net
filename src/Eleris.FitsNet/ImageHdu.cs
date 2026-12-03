@@ -41,9 +41,16 @@ public sealed class ImageHdu : Hdu
         RebuildMandatory(Header, primary, ExtensionName, l.BitPix, l.Axes, l.ParameterCount, l.GroupCount, false, hasExtensions);
     }
 
-    /// <summary>Tile-compresses this image (see <see cref="CompressedImageHdu.Compress"/>).</summary>
+    /// <summary>Tile-compresses this image (see <see cref="CompressedImageHdu.Compress(ImageHdu, Eleris.FitsNet.Compression.CompressionOptions?)"/>).</summary>
     /// <param name="options">The compression options, or null for Rice compression with default settings.</param>
     public CompressedImageHdu Compress(Eleris.FitsNet.Compression.CompressionOptions? options = null) => CompressedImageHdu.Compress(this, options);
+
+    /// <summary>Tile-compresses this image, checking <paramref name="cancellationToken"/> (see <see cref="CompressedImageHdu.Compress(ImageHdu, Eleris.FitsNet.Compression.CompressionOptions?, CancellationToken)"/>).</summary>
+    /// <param name="options">The compression options, or null for Rice compression with default settings.</param>
+    /// <param name="cancellationToken">The token that cancels the compression.</param>
+    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was cancelled.</exception>
+    public CompressedImageHdu Compress(Eleris.FitsNet.Compression.CompressionOptions? options, CancellationToken cancellationToken) =>
+        CompressedImageHdu.Compress(this, options, cancellationToken);
 
     // ---- Regions ---------------------------------------------------------------------------------------------------
 

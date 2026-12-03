@@ -12,7 +12,7 @@ public enum CompressionAlgorithm
     /// <summary><c>GZIP_2</c>: gzip after grouping the bytes of equal significance (usually smaller than GZIP_1).</summary>
     Gzip2,
 
-    /// <summary><c>PLIO_1</c>: IRAF pixel list, for masks (integer values 0 to 2^24).</summary>
+    /// <summary><c>PLIO_1</c>: IRAF pixel list, for masks (integer values 0 to 2^24 - 1).</summary>
     Plio,
 
     /// <summary><c>HCOMPRESS_1</c>: H-transform; lossy when the scale is not 0.</summary>
