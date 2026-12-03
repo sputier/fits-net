@@ -16,6 +16,8 @@ same as before, byte for byte, except where noted.
   it used to give pixels that depended on an overflow.
 - Reading a long string spread over many `CONTINUE` cards takes a time proportional to their number. It grew with its square, so a
   header of a few megabytes could block the reader. The values read are the same.
+- A tile holds at most 2^28 pixels (it was 2^27), and `Compress` refuses a larger one with an `ArgumentException`. It used to write
+  such a tile, which could then not be read back.
 
 ## 0.3.0
 

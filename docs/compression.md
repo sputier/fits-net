@@ -48,7 +48,7 @@ The compressed HDU is an extension: the file needs a primary HDU before it, and 
 | Option | Default | Meaning |
 | --- | --- | --- |
 | `Algorithm` | `Rice` | See above. |
-| `TileShape` | One row per tile (16 rows for `HCompress`) | Tile size along each axis. |
+| `TileShape` | One row per tile (16 rows for `HCompress`) | Tile size along each axis. A tile holds at most 2^28 (268,435,456) pixels, when writing and when reading. |
 | `RiceBlockSize` | 32 | Pixels per Rice block. |
 | `HCompressScale` | 0 | 0: lossless. Positive: divides the coefficients by that number. Negative `-n`: `n` times the noise of the tile (floating point data). |
 | `Quantization` | `SubtractiveDither1` | How floating point pixels become integers, see below. |
