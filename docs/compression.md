@@ -37,7 +37,7 @@ The compressed HDU is an extension: the file needs a primary HDU before it, and 
 | `Rice` | `RICE_1` | Integer images (8, 16 and 32 bits). Lossless and fast. The default. |
 | `Gzip1` | `GZIP_1` | Any type; gzip of the big-endian pixels. |
 | `Gzip2` | `GZIP_2` | Any type; gzip after grouping the bytes of equal weight. Usually smaller than `Gzip1`. |
-| `Plio` | `PLIO_1` | Masks: integer values from 0 to 2^24. |
+| `Plio` | `PLIO_1` | Masks: integer values from 0 to 2^24, as stored; any other value is refused with a `FitsException`. |
 | `HCompress` | `HCOMPRESS_1` | Smooth astronomical images. Lossless when `HCompressScale` is 0, lossy otherwise. It needs two dimensions. |
 | `NoCompress` | `NOCOMPRESS` | Tiles stored as they are. |
 

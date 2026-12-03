@@ -35,6 +35,8 @@ same as before, byte for byte, except where noted.
   `ArgumentOutOfRangeException`. Some of them reported the file as damaged instead.
 - Writing a binary table column whose `TDIM` describes more elements than a cell holds throws an `ArgumentException`. A `TDIM`
   the table already has is kept; building a new table from the columns of such a file is refused.
+- `PLIO_1` compression refuses a negative stored value with a `FitsException`. It stored 0 instead, which lost the data. This
+  includes unsigned 16-bit pixels below 32768, stored as negative numbers.
 
 ## 0.3.0
 
