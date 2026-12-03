@@ -19,7 +19,7 @@ public sealed class WorldCoordinateSystem
 | [`AxisKinds`](#eleris-fitsnet-wcs-worldcoordinatesystem-axiskinds) | What each axis is: linear, celestial, spectral, time, or one of the other time-related axes of section 9.6. |
 | [`CoordinateTypes`](#eleris-fitsnet-wcs-worldcoordinatesystem-coordinatetypes) | The CTYPEi values. |
 | [`Distortion`](#eleris-fitsnet-wcs-worldcoordinatesystem-distortion) | The distortion convention that the transformations apply: `SIP` (`-SIP` after the projection code, with the keywords `A_ORDER`, `A_p_q`, `B_ORDER`, `B_p_q`, and optionally `AP_p_q`, `BP_p_q`), `TPV` (the projection code `TPV`, with the polynomials `PV1_0` to `PV1_39` and `PV2_0` to `PV2_39` of SCAMP), or an empty string when there is none. |
-| [`Equinox`](#eleris-fitsnet-wcs-worldcoordinatesystem-equinox) | Equinox of the celestial coordinates in years (EQUINOXa), if given. |
+| [`Equinox`](#eleris-fitsnet-wcs-worldcoordinatesystem-equinox) | Equinox of the celestial coordinates in years (EQUINOXa). |
 | [`IsCelestial`](#eleris-fitsnet-wcs-worldcoordinatesystem-iscelestial) | Whether the description has a longitude and a latitude axis. |
 | [`LatitudeAxis`](#eleris-fitsnet-wcs-worldcoordinatesystem-latitudeaxis) | Zero-based index of the latitude axis, or -1. |
 | [`LatitudePole`](#eleris-fitsnet-wcs-worldcoordinatesystem-latitudepole) | LATPOLEa as given in the header (null: default). |
@@ -97,7 +97,7 @@ public string Distortion { get; }
 <a id="eleris-fitsnet-wcs-worldcoordinatesystem-equinox"></a>
 ### `Equinox`
 
-Equinox of the celestial coordinates in years (EQUINOXa), if given.
+Equinox of the celestial coordinates in years (EQUINOXa). When it is not given: 1950 for FK4 and FK4-NO-E, 2000 for FK5, as the standard says; null for the other systems.
 
 ```csharp
 public double? Equinox { get; }
