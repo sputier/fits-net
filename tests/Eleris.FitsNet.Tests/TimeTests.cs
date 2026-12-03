@@ -395,6 +395,74 @@ public class TimeTests
         Assert.Equal(55197.0 + 110.0 / 86400.0, frame.ToTime(world[0]).Mjd, 9);
     }
 
+    // ---- the number of the axis or column ----------------------------------------------------------------------------
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    [InlineData(1000)]
+    public void An_axis_or_column_number_out_of_range_is_refused(int number)
+    {
+        var h = H(("TIMEUNIT", "s"), ("MJDREF", 50000.0));
+        Assert.Throws<ArgumentOutOfRangeException>(() => TimeFrame.ForAxis(h, number));
+        Assert.Throws<ArgumentOutOfRangeException>(() => TimeFrame.ForColumn(h, number));
+    }
+
+    [Fact]
+    public void A_column_beyond_tfields_is_refused()
+    {
+        var h = H(("TFIELDS", 2L), ("TCUNI2", "min"));
+        Assert.Equal(60.0, TimeFrame.ForColumn(h, 2).SecondsPerUnit);
+        Assert.Throws<ArgumentOutOfRangeException>(() => TimeFrame.ForColumn(h, 3));
+    }
+
+    [Fact]
+    public void An_axis_without_ctype_is_not_a_time_axis()
+    {
+        var h = H(("CTYPE1", "TIME"), ("TIMEUNIT", "s"));
+        Assert.Throws<ArgumentException>(() => TimeFrame.ForAxis(h, 2));
+        Assert.Throws<ArgumentException>(() => TimeFrame.ForAxis(h, 1, 'A'));
+    }
+
+    [Fact]
+    public void A_damaged_header_is_reported_as_such_not_as_a_wrong_argument()
+    {
+        Assert.Throws<FitsException>(() => TimeFrame.ForColumn(H(("TFIELDS", -1L)), 1));
+        Assert.Throws<FitsException>(() => TimeFrame.ForAxis(H(("CTYPE3", 5L)), 3));
+    }
+
+    [Fact]
+    public void A_wcs_read_from_another_header_is_the_wrong_argument()
+    {
+        var wcs = WorldCoordinateSystem.FromHeader(H(("CTYPE1", "TIME")));
+        var error = Assert.Throws<ArgumentException>(() => TimeFrame.ForAxis(H(("CTYPE1", "FREQ")), wcs));
+        Assert.Equal("wcs", error.ParamName);
+        Assert.Equal("wcs", Assert.Throws<ArgumentException>(() => TimeFrame.ForAxis(new FitsHeader(), wcs)).ParamName);
+    }
+
+    [Fact]
+    public void The_frame_of_the_time_axis_of_a_wcs_is_found_without_counting_the_axes()
+    {
+        var h = H(("CTYPE1", "RA---TAN"), ("CTYPE2", "DEC--TAN"), ("CTYPE3", "TT"), ("CUNIT3", "d"),
+            ("CTYPE1A", "TAI"), ("CUNIT1A", "min"), ("CUNIT1", "deg"), ("CUNIT2", "deg"));
+        var primary = TimeFrame.ForAxis(h, WorldCoordinateSystem.FromHeader(h));
+        Assert.Equal(TimeScale.TT, primary.Scale);
+        Assert.Equal(86400.0, primary.SecondsPerUnit);
+        var alternate = TimeFrame.ForAxis(h, WorldCoordinateSystem.FromHeader(h, 'A'));
+        Assert.Equal(TimeScale.TAI, alternate.Scale);
+        Assert.Equal(60.0, alternate.SecondsPerUnit);
+    }
+
+    [Fact]
+    public void A_wcs_without_a_time_axis_has_no_time_frame()
+    {
+        var h = H(("CTYPE1", "RA---TAN"), ("CTYPE2", "DEC--TAN"));
+        var wcs = WorldCoordinateSystem.FromHeader(h);
+        Assert.Throws<ArgumentException>(() => TimeFrame.ForAxis(h, wcs));
+        Assert.Throws<ArgumentNullException>(() => TimeFrame.ForAxis(h, null!));
+        Assert.Throws<ArgumentNullException>(() => TimeFrame.ForAxis(null!, wcs));
+    }
+
     // ---- findings of the review --------------------------------------------------------------------------------------
 
     [Fact]

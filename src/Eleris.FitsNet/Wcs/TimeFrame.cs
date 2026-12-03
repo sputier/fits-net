@@ -58,6 +58,8 @@ public sealed class TimeFrame
 
     private readonly double _globalSecondsPerUnit;
 
+    private const int MaxColumns = 999; // the largest TFIELDS of the standard
+
     private FitsTime ToGlobalTime(double value) => ReferenceTime!.Value.AddSeconds((TimeOffset + value) * _globalSecondsPerUnit);
 
     /// <summary>A numeric keyword; a keyword that is present but not a number is an error.</summary>
@@ -191,13 +193,19 @@ public sealed class TimeFrame
     /// CRDERia the errors; the global keywords supply the rest.
     /// </summary>
     /// <param name="header">The header of the image.</param>
-    /// <param name="axis">The one-based number of the time axis (the <c>i</c> of <c>CTYPEi</c>).</param>
+    /// <param name="axis">The one-based number of the time axis (the <c>i</c> of <c>CTYPEi</c>), not the zero-based <see cref="WorldCoordinateSystem.TimeAxis"/>.</param>
     /// <param name="alternate">The alternate description, a space for the primary one.</param>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="axis"/> is not between 1 and 999.</exception>
+    /// <exception cref="ArgumentException">The axis has no <c>CTYPEi</c>, or it does not name a time coordinate.</exception>
     public static TimeFrame ForAxis(FitsHeader header, int axis, char alternate = ' ')
     {
         ArgumentNullException.ThrowIfNull(header);
+        ArgumentOutOfRangeException.ThrowIfLessThan(axis, 1);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(axis, HduLayout.MaxAxes);
         string a = alternate == ' ' ? "" : alternate.ToString();
-        string ctype = header.Get<string>($"CTYPE{axis}{a}")?.Trim() ?? "TIME";
+        string key = $"CTYPE{axis}{a}";
+        if (!header.Contains(key)) throw new ArgumentException($"There is no {key}: the axis is not a time axis.", nameof(axis));
+        string ctype = header.Get<string>(key)?.Trim() ?? throw new FitsException($"{key} must be a string.");
         if (!IsTimeCoordinateType(ctype)) throw new ArgumentException($"CTYPE{axis}{a} '{ctype}' is not a time coordinate type.", nameof(axis));
         string scale = ctype.Equals("TIME", StringComparison.OrdinalIgnoreCase) ? header.Get<string>("TIMESYS")?.Trim() ?? "UTC" : ctype;
         return Build(header, scale, header.Get<string>($"CUNIT{axis}{a}")?.Trim() ?? header.Get<string>("TIMEUNIT")?.Trim() ?? "s",
@@ -205,12 +213,36 @@ public sealed class TimeFrame
             Number(header, $"CSYER{axis}{a}", out double sy) ? sy : null, Number(header, $"CRDER{axis}{a}", out double rd) ? rd : null, imageAxis: true);
     }
 
+    /// <summary>
+    /// The frame of the time axis of a coordinate description, as <see cref="ForAxis(FitsHeader, int, char)"/> builds it for the axis
+    /// <see cref="WorldCoordinateSystem.TimeAxis"/> of the description <see cref="WorldCoordinateSystem.Alternate"/>.
+    /// </summary>
+    /// <param name="header">The header of the image.</param>
+    /// <param name="wcs">A coordinate description read from this header.</param>
+    /// <exception cref="ArgumentException">The description has no time axis, or the header does not have this axis as a time axis.</exception>
+    public static TimeFrame ForAxis(FitsHeader header, WorldCoordinateSystem wcs)
+    {
+        ArgumentNullException.ThrowIfNull(header);
+        ArgumentNullException.ThrowIfNull(wcs);
+        if (wcs.TimeAxis < 0) throw new ArgumentException("The coordinate description has no time axis.", nameof(wcs));
+        int axis = wcs.TimeAxis + 1;
+        string a = wcs.Alternate == ' ' ? "" : wcs.Alternate.ToString();
+        if (!IsTimeCoordinateType(header.Get<string>($"CTYPE{axis}{a}")))
+            throw new ArgumentException($"CTYPE{axis}{a} of the header is not a time axis: was the description read from this header?", nameof(wcs));
+        return ForAxis(header, axis, wcs.Alternate);
+    }
+
     /// <summary>The frame of a binary table column: TCTYPn, TCUNIn, TRPOSn and TRDIRn override the global keywords.</summary>
     /// <param name="header">The header of the binary table.</param>
     /// <param name="column">The one-based number of the column (the <c>n</c> of <c>TTYPEn</c>).</param>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="column"/> is not between 1 and 999, or is beyond <c>TFIELDS</c> when the header has it.</exception>
     public static TimeFrame ForColumn(FitsHeader header, int column)
     {
         ArgumentNullException.ThrowIfNull(header);
+        ArgumentOutOfRangeException.ThrowIfLessThan(column, 1);
+        int columns = header.TryGetValue("TFIELDS", out int fields) ? Math.Min(fields, MaxColumns) : MaxColumns;
+        if (columns < 0) throw new FitsException($"Invalid TFIELDS {columns}.");
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(column, columns);
         string? ctype = header.Get<string>("TCTYP" + column)?.Trim();
         string scale = ctype is null || ctype.Equals("TIME", StringComparison.OrdinalIgnoreCase) ? header.Get<string>("TIMESYS")?.Trim() ?? "UTC" : ctype;
         return Build(header, scale, header.Get<string>("TCUNI" + column)?.Trim() ?? header.Get<string>("TIMEUNIT")?.Trim() ?? "s",
