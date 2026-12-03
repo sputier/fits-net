@@ -275,7 +275,7 @@ internal static class BinaryTableCodec
             long off = wide ? BinaryPrimitives.ReadInt64BigEndian(desc[8..]) : BinaryPrimitives.ReadInt32BigEndian(desc[4..]);
             if (count < 0 || off < 0) throw new FitsException($"Invalid variable-length descriptor in row {r}.");
             long length = BinaryFormat.ByteLength(e, count);
-            if (count > 0 && (theap < tableBytes || theap > data.Length))
+            if (theap < 0 || theap > data.Length || (count > 0 && theap < tableBytes))
                 throw new FitsException("THEAP lies outside the data or inside the main table.");
             if (off > data.Length || length > data.Length || theap + off + length > data.Length)
                 throw new FitsException($"Variable-length data of row {r} lies outside the heap.");

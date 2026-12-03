@@ -78,6 +78,18 @@ public class TableReviewTests
         Assert.Throws<FitsException>(() => t.ReadVariableColumn<int>(0));
     }
 
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(-8)]
+    [InlineData(10_000)]
+    [InlineData(long.MaxValue)]
+    public void Invalid_theap_values_are_rejected_when_every_array_is_empty(long theap)
+    {
+        var t = VarTable([], []);
+        t.Header.Set("THEAP", theap);
+        Assert.Throws<FitsException>(() => t.ReadVariableColumn<int>(0));
+    }
+
     [Fact]
     public void Descriptors_with_absurd_counts_are_rejected_without_overflow()
     {
