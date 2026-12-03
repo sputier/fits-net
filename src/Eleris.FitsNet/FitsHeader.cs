@@ -394,20 +394,43 @@ public sealed class FitsHeader : IEnumerable<FitsCard>
         {
             var card = FitsCardCodec.Parse(images[i], options.Strict);
 
-            // Long string convention: a string ending in '&' continued on CONTINUE cards.
-            while (card.Kind == FitsCardKind.Value && card.Value is string s && s.EndsWith('&')
-                   && i + 1 < images.Count && images[i + 1].StartsWith("CONTINUE  ", StringComparison.Ordinal))
-            {
-                var (cont, comment) = FitsCardCodec.ParseValueField(images[i + 1].AsSpan(8), options.Strict);
-                if (cont is not string next) break;
-                // comments found on several cards of one long string are joined
-                string? joined = comment is null ? card.Comment : card.Comment is null ? comment : card.Comment + " " + comment;
-                card = FitsCard.Raw(card.Keyword, s[..^1] + next, joined, FitsCardKind.Value, card.ForceHierarch, [.. card.Images!, images[i + 1]]);
-                i++;
-            }
+            if (card.Kind == FitsCardKind.Value && card.Value is string s && s.EndsWith('&'))
+                card = JoinLongString(card, s, images, ref i, options);
 
             _cards.Add(card);
         }
+    }
+
+    /// <summary>
+    /// Long string convention: a string ending in '&amp;' is continued on CONTINUE cards. Consumes them, advancing
+    /// <paramref name="i"/>, and builds the joined card once: the time stays linear in the number of cards.
+    /// </summary>
+    private static FitsCard JoinLongString(FitsCard card, string first, List<string> images, ref int i, FitsReadOptions options)
+    {
+        var text = new StringBuilder(first);
+        StringBuilder? comments = card.Comment is null ? null : new StringBuilder(card.Comment);
+        var joined = new List<string>(card.Images!);
+
+        while (text.Length > 0 && text[^1] == '&'
+               && i + 1 < images.Count && images[i + 1].StartsWith("CONTINUE  ", StringComparison.Ordinal))
+        {
+            var (value, comment) = FitsCardCodec.ParseValueField(images[i + 1].AsSpan(8), options.Strict);
+            if (value is not string next) break;
+            text.Length--;
+            text.Append(next);
+            // comments found on several cards of one long string are joined
+            if (comment is not null)
+            {
+                if (comments is null) comments = new StringBuilder(comment);
+                else comments.Append(' ').Append(comment);
+            }
+
+            joined.Add(images[++i]);
+        }
+
+        return joined.Count == card.Images!.Length
+            ? card
+            : FitsCard.Raw(card.Keyword, text.ToString(), comments?.ToString(), FitsCardKind.Value, card.ForceHierarch, [.. joined]);
     }
 
     // ---- Value conversion ----------------------------------------------------------------------------------------

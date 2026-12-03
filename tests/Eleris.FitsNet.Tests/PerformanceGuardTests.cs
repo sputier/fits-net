@@ -103,6 +103,28 @@ public class PerformanceGuardTests
     }
 
     [Fact]
+    public void Reading_a_long_string_allocates_in_proportion_to_the_header()
+    {
+        // every card continues the one before: merging them one at a time would copy about 240 MB for this header of 160 KB
+        const int cards = 2000;
+        string piece = new('a', 60);   // the longest card stays under 80 characters
+        var header = new System.Text.StringBuilder(("KEY     = '" + piece + "&'").PadRight(80));
+        for (int i = 0; i < cards; i++) header.Append(("CONTINUE  '" + piece + "&' / c").PadRight(80));
+        header.Append("END".PadRight(80));
+        while (header.Length % 2880 != 0) header.Append(' ');
+        byte[] bytes = System.Text.Encoding.ASCII.GetBytes(header.ToString());
+
+        long allocated = Allocated(() => FitsHeader.Read(new MemoryStream(bytes)));
+
+        Assert.True(allocated < bytes.Length * 50L, $"Reading a header of {bytes.Length:N0} bytes allocated {allocated:N0} bytes.");
+        var read = FitsHeader.Read(new MemoryStream(bytes));
+        var card = read.Find("KEY")!;
+        Assert.Equal(new string('a', 60 * (cards + 1)) + "&", card.Value);
+        Assert.Equal(string.Join(" ", Enumerable.Repeat("c", cards)), card.Comment);
+        Assert.Equal(bytes, read.ToBytes());
+    }
+
+    [Fact]
     public void ASCII_columns_are_parsed_without_a_string_for_each_cell()
     {
         const int rows = 100_000;
