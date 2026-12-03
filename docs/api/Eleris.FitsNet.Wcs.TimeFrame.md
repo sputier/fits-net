@@ -4,7 +4,7 @@
 
 **Inheritance:** `object` → `TimeFrame`
 
-The time coordinate frame of an HDU (standard section 9): time scale, unit, reference time and position, errors, the global time keywords, and the means to turn the time values of the data (an image axis, a table column) into [`FitsTime`](Eleris.FitsNet.Wcs.FitsTime.md) instants.
+The time coordinate frame of an HDU (standard section 9): time scale, unit, reference time and position, errors, the global time keywords, and the means to turn the time values of the data (an image axis, a table column) into [`FitsTime`](Eleris.FitsNet.Wcs.FitsTime.md) instants. A keyword with an undefined value counts as absent. An unusable keyword throws a [`FitsException`](Eleris.FitsNet.FitsException.md) when the time values depend on it (the unit, the reference time, TIMEOFFS); otherwise it is left out and listed in [`TimeFrame.IgnoredKeywords`](#eleris-fitsnet-wcs-timeframe-ignoredkeywords).
 
 ```csharp
 public sealed class TimeFrame
@@ -22,6 +22,7 @@ public sealed class TimeFrame
 | [`Ephemeris`](#eleris-fitsnet-wcs-timeframe-ephemeris) | PLEPHEM: the Solar System ephemeris, `DE405` by default. |
 | [`Exposure`](#eleris-fitsnet-wcs-timeframe-exposure) | XPOSURE in seconds. |
 | [`HasExplicitReference`](#eleris-fitsnet-wcs-timeframe-hasexplicitreference) | Whether the header gives a reference time (otherwise MJD 0 is assumed). |
+| [`IgnoredKeywords`](#eleris-fitsnet-wcs-timeframe-ignoredkeywords) | The time keywords present in the header that could not be used and do not prevent the frame, with the reason. |
 | [`JulianEpoch`](#eleris-fitsnet-wcs-timeframe-julianepoch) | JEPOCH as an instant on the TDB scale. |
 | [`Observation`](#eleris-fitsnet-wcs-timeframe-observation) | DATE-OBS or MJD-OBS. |
 | [`RandomError`](#eleris-fitsnet-wcs-timeframe-randomerror) | TIMRDER (or CRDERia): relative time error. |
@@ -125,6 +126,15 @@ Whether the header gives a reference time (otherwise MJD 0 is assumed).
 
 ```csharp
 public bool HasExplicitReference { get; }
+```
+
+<a id="eleris-fitsnet-wcs-timeframe-ignoredkeywords"></a>
+### `IgnoredKeywords`
+
+The time keywords present in the header that could not be used and do not prevent the frame, with the reason.
+
+```csharp
+public IReadOnlyList<TimeKeywordIssue> IgnoredKeywords { get; }
 ```
 
 <a id="eleris-fitsnet-wcs-timeframe-julianepoch"></a>

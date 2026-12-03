@@ -2,28 +2,90 @@ using System.Globalization;
 
 namespace Eleris.FitsNet.Wcs;
 
+/// <summary>A time keyword that a <see cref="TimeFrame"/> could not use and left out.</summary>
+public sealed class TimeKeywordIssue
+{
+    internal TimeKeywordIssue(string keyword, string message) => (Keyword, Message) = (keyword, message);
+
+    /// <summary>The keyword.</summary>
+    public string Keyword { get; }
+
+    /// <summary>Why it could not be used.</summary>
+    public string Message { get; }
+
+    /// <summary>The message.</summary>
+    public override string ToString() => Message;
+}
+
 /// <summary>
 /// The time coordinate frame of an HDU (standard section 9): time scale, unit, reference time and position, errors, the global time
 /// keywords, and the means to turn the time values of the data (an image axis, a table column) into <see cref="FitsTime"/> instants.
+/// A keyword with an undefined value counts as absent. An unusable keyword throws a <see cref="FitsException"/> when the time values
+/// depend on it (the unit, the reference time, TIMEOFFS); otherwise it is left out and listed in <see cref="IgnoredKeywords"/>.
 /// </summary>
 public sealed class TimeFrame
 {
-    private TimeFrame(FitsHeader h, string scaleName, string unit, string? referencePosition, string? referenceDirection, double? systematicError,
-        double? randomError, bool imageAxis)
+    private TimeFrame(FitsHeader h, string scaleName, string unit, string[] positionKeys, string[] directionKeys, string? systematicKey,
+        string? randomKey, bool imageAxis)
     {
+        var issues = new List<TimeKeywordIssue>();
+        IgnoredKeywords = issues.AsReadOnly();
+
+        void Ignore(string key, string reason) => issues.Add(new TimeKeywordIssue(key, reason));
+
+        // A numeric keyword that only informs: a value that is not a number is reported, not thrown.
+        double? Optional(string key)
+        {
+            if (!Defined(h, key)) return null;
+            if (TryNumber(h, key, out double value)) return value;
+            Ignore(key, $"{key} must be a number.");
+            return null;
+        }
+
+        FitsTime? Instant(string key, Func<FitsTime> compute)
+        {
+            try
+            {
+                return compute();
+            }
+            catch (Exception e) when (e is ArgumentOutOfRangeException or OverflowException or NotSupportedException)
+            {
+                Ignore(key, $"The value of {key} is out of range for a time: {e.Message}");
+                return null;
+            }
+        }
+
         TimeSystem = scaleName;
         Scale = TimeScales.Parse(scaleName);
         Unit = unit;
-        ReferencePosition = referencePosition ?? "TOPOCENTER";
-        ReferenceDirection = referenceDirection;
-        Ephemeris = h.Get<string>("PLEPHEM")?.Trim() ?? "DE405";
-        SystematicError = systematicError ?? (Number(h, "TIMSYER", out double sy) ? sy : 0.0);
-        RandomError = randomError ?? (Number(h, "TIMRDER", out double rd) ? rd : 0.0);
+        // A text keyword that only informs: the first of the keys that holds a string.
+        string? OptionalText(params string[] keys)
+        {
+            foreach (string key in keys)
+            {
+                if (!Defined(h, key)) continue;
+                if (h.Get<string>(key) is { } text) return text.Trim();
+                Ignore(key, $"{key} must be a string.");
+            }
+            return null;
+        }
+
+        ReferencePosition = OptionalText(positionKeys) ?? "TOPOCENTER";
+        ReferenceDirection = OptionalText(directionKeys);
+        Ephemeris = OptionalText("PLEPHEM") ?? "DE405";
+        // the error of the axis or column, if it has a usable one, else the global one
+        SystematicError = (systematicKey is null ? null : Optional(systematicKey)) ?? Optional("TIMSYER") ?? 0.0;
+        RandomError = (randomKey is null ? null : Optional(randomKey)) ?? Optional("TIMRDER") ?? 0.0;
         // TIMEOFFS is for tables: it must not be used in images
         TimeOffset = !imageAxis && Number(h, "TIMEOFFS", out double offs) ? offs : 0.0;
-        TimeResolution = Number(h, "TIMEDEL", out double del) ? del : null;
-        TimePixelReference = Number(h, "TIMEPIXR", out double pixr) ? pixr : 0.5;
-        if (TimePixelReference is < 0.0 or > 1.0) throw new FitsException($"TIMEPIXR {TimePixelReference} must be between 0 and 1.");
+        TimeResolution = Optional("TIMEDEL");
+        double pixelReference = Optional("TIMEPIXR") ?? 0.5;
+        if (pixelReference is < 0.0 or > 1.0)
+        {
+            Ignore("TIMEPIXR", string.Create(CultureInfo.InvariantCulture, $"TIMEPIXR {pixelReference} must be between 0 and 1."));
+            pixelReference = 0.5;
+        }
+        TimePixelReference = pixelReference;
 
         // the reference time is only applied to the recognised scales (a local clock such as MET has its own zero)
         ReferenceTime = Scale is { } s and not TimeScale.Local ? ReadReference(h, s) : null;
@@ -31,30 +93,55 @@ public sealed class TimeFrame
 
         // TSTART, TSTOP, XPOSURE, TELAPSE and TIMEDEL are in the global unit; an axis or a column only changes the unit of its own values
         SecondsPerUnit = UnitSeconds(unit, ReferenceTime);
-        double globalUnit = UnitSeconds(h.Get<string>("TIMEUNIT")?.Trim() ?? "s", ReferenceTime);
+        double globalUnit = UnitSeconds(Text(h, "TIMEUNIT") ?? "s", ReferenceTime);
         _globalSecondsPerUnit = globalUnit;
+        // an offset that leaves the range of a time would make every conversion fail: refused here
+        if (ReferenceTime is { } origin) _ = origin.AddSeconds(TimeOffset * globalUnit);
 
         // the dates of the header are in the time system of TIMESYS
-        var dateScale = TimeScales.Parse(h.Get<string>("TIMESYS")?.Trim() ?? "UTC");
+        var dateScale = TimeScales.Parse(Text(h, "TIMESYS") ?? "UTC");
         FitsTime? Global(string date, string mjd)
         {
-            if (dateScale is not { } sc) return null;
-            if (Number(h, mjd, out double m)) return Guarded(mjd, () => FitsTime.FromMjd(m, sc));
-            if (h.Get<string>(date) is { } text)
-                return FitsTime.TryParse(text, sc, out var parsed) ? parsed : throw new FitsException($"{date} '{text}' is not a FITS datetime.");
+            if (dateScale is not { } sc)
+            {
+                foreach (string key in new[] { mjd, date })
+                    if (Defined(h, key)) Ignore(key, $"{key} needs a TIMESYS that is a recognised time scale.");
+                return null;
+            }
+            if (Optional(mjd) is { } m && Instant(mjd, () => FitsTime.FromMjd(m, sc)) is { } fromMjd) return fromMjd;
+            if (!Defined(h, date)) return null;
+            if (h.Get<string>(date) is { } text && FitsTime.TryParse(text, sc, out var parsed)) return parsed;
+            Ignore(date, $"{date} is not a FITS datetime.");
             return null;
         }
         Observation = Global("DATE-OBS", "MJD-OBS");
         Begin = Global("DATE-BEG", "MJD-BEG");
         Average = Global("DATE-AVG", "MJD-AVG");
         End = Global("DATE-END", "MJD-END");
-        Exposure = Number(h, "XPOSURE", out double xp) ? xp * globalUnit : null;
-        ElapsedTime = Number(h, "TELAPSE", out double te) ? te * globalUnit : null;
-        Start = Number(h, "TSTART", out double t0) && ReferenceTime is not null ? Guarded("TSTART", () => ToGlobalTime(t0)) : null;
-        Stop = Number(h, "TSTOP", out double t1) && ReferenceTime is not null ? Guarded("TSTOP", () => ToGlobalTime(t1)) : null;
-        JulianEpoch = Number(h, "JEPOCH", out double je) ? Guarded("JEPOCH", () => FromJulianEpoch(je)) : null;
-        BesselianEpoch = Number(h, "BEPOCH", out double be) ? Guarded("BEPOCH", () => FromBesselianEpoch(be)) : null;
+        double? Duration(string key)
+        {
+            if (Optional(key) * globalUnit is not { } seconds) return null;
+            if (double.IsFinite(seconds)) return seconds;
+            Ignore(key, $"The value of {key} is out of range for a duration.");
+            return null;
+        }
+        FitsTime? Elapsed(string key)
+        {
+            if (Optional(key) is not { } value) return null;
+            if (ReferenceTime is not null) return Instant(key, () => ToGlobalTime(value));
+            Ignore(key, $"{key} needs a recognised time scale.");
+            return null;
+        }
+        Exposure = Duration("XPOSURE");
+        ElapsedTime = Duration("TELAPSE");
+        Start = Elapsed("TSTART");
+        Stop = Elapsed("TSTOP");
+        JulianEpoch = Optional("JEPOCH") is { } je ? Instant("JEPOCH", () => FromJulianEpoch(je)) : null;
+        BesselianEpoch = Optional("BEPOCH") is { } be ? Instant("BEPOCH", () => FromBesselianEpoch(be)) : null;
     }
+
+    /// <summary>The time keywords present in the header that could not be used and do not prevent the frame, with the reason.</summary>
+    public IReadOnlyList<TimeKeywordIssue> IgnoredKeywords { get; }
 
     private readonly double _globalSecondsPerUnit;
 
@@ -62,39 +149,37 @@ public sealed class TimeFrame
 
     private FitsTime ToGlobalTime(double value) => ReferenceTime!.Value.AddSeconds((TimeOffset + value) * _globalSecondsPerUnit);
 
-    /// <summary>A numeric keyword; a keyword that is present but not a number is an error.</summary>
-    private static bool Number(FitsHeader h, string key, out double value)
+    /// <summary>Whether the keyword is there with a value: an undefined value counts as absent.</summary>
+    private static bool Defined(FitsHeader h, string key) => h.Find(key)?.Value is not null;
+
+    private static bool TryNumber(FitsHeader h, string key, out double value)
     {
-        value = 0.0;
-        if (h.Find(key) is not { } card) return false;
-        switch (card.Value)
+        switch (h.Find(key)?.Value)
         {
             case long l: value = l; return true;
             case double d: value = d; return true;
             case System.Numerics.BigInteger b: value = (double)b; return true;
-            default: throw new FitsException($"{key} must be a number.");
+            default: value = 0.0; return false;
         }
     }
 
-    /// <summary>Runs a computation on a keyword value, turning range errors into a <see cref="FitsException"/> that names the keyword.</summary>
-    private static FitsTime Guarded(string keyword, Func<FitsTime> compute)
+    /// <summary>A numeric keyword the time values depend on: a value that is not a number is an error.</summary>
+    private static bool Number(FitsHeader h, string key, out double value)
     {
-        try
-        {
-            return compute();
-        }
-        catch (Exception e) when (e is ArgumentOutOfRangeException or OverflowException or NotSupportedException)
-        {
-            throw new FitsException($"The value of {keyword} is out of range for a time: {e.Message}", e);
-        }
+        if (TryNumber(h, key, out value)) return true;
+        return Defined(h, key) ? throw new FitsException($"{key} must be a number.") : false;
     }
 
-    private static TimeFrame Build(FitsHeader h, string scaleName, string unit, string? referencePosition, string? referenceDirection,
-        double? systematicError, double? randomError, bool imageAxis)
+    /// <summary>A keyword that must be a string when it has a value: never replaced by a default.</summary>
+    private static string? Text(FitsHeader h, string key) =>
+        !Defined(h, key) ? null : h.Get<string>(key)?.Trim() ?? throw new FitsException($"{key} must be a string.");
+
+    private static TimeFrame Build(FitsHeader h, string scaleName, string unit, string[] positionKeys, string[] directionKeys,
+        string? systematicKey, string? randomKey, bool imageAxis)
     {
         try
         {
-            return new TimeFrame(h, scaleName, unit, referencePosition, referenceDirection, systematicError, randomError, imageAxis);
+            return new TimeFrame(h, scaleName, unit, positionKeys, directionKeys, systematicKey, randomKey, imageAxis);
         }
         catch (Exception e) when (e is ArgumentOutOfRangeException or OverflowException or NotSupportedException)
         {
@@ -103,7 +188,7 @@ public sealed class TimeFrame
     }
 
     private static bool ReadReferenceIsExplicit(FitsHeader h) =>
-        new[] { "MJDREF", "MJDREFI", "MJDREFF", "JDREF", "JDREFI", "JDREFF", "DATEREF" }.Any(h.Contains);
+        new[] { "MJDREF", "MJDREFI", "MJDREFF", "JDREF", "JDREFI", "JDREFF", "DATEREF" }.Any(k => Defined(h, k));
 
     /// <summary>The value of TIMESYS (or of the axis override), for example <c>UTC</c> or <c>TT(TAI)</c>.</summary>
     public string TimeSystem { get; }
@@ -184,8 +269,8 @@ public sealed class TimeFrame
     public static TimeFrame FromHeader(FitsHeader header)
     {
         ArgumentNullException.ThrowIfNull(header);
-        return Build(header, header.Get<string>("TIMESYS")?.Trim() ?? "UTC", header.Get<string>("TIMEUNIT")?.Trim() ?? "s",
-            header.Get<string>("TREFPOS")?.Trim(), header.Get<string>("TREFDIR")?.Trim(), null, null, imageAxis: false);
+        return Build(header, Text(header, "TIMESYS") ?? "UTC", Text(header, "TIMEUNIT") ?? "s",
+            ["TREFPOS"], ["TREFDIR"], null, null, imageAxis: false);
     }
 
     /// <summary>
@@ -204,13 +289,13 @@ public sealed class TimeFrame
         ArgumentOutOfRangeException.ThrowIfGreaterThan(axis, HduLayout.MaxAxes);
         string a = alternate == ' ' ? "" : alternate.ToString();
         string key = $"CTYPE{axis}{a}";
-        if (!header.Contains(key)) throw new ArgumentException($"There is no {key}: the axis is not a time axis.", nameof(axis));
+        if (!Defined(header, key)) throw new ArgumentException($"There is no {key}: the axis is not a time axis.", nameof(axis));
         string ctype = header.Get<string>(key)?.Trim() ?? throw new FitsException($"{key} must be a string.");
         if (!IsTimeCoordinateType(ctype)) throw new ArgumentException($"CTYPE{axis}{a} '{ctype}' is not a time coordinate type.", nameof(axis));
-        string scale = ctype.Equals("TIME", StringComparison.OrdinalIgnoreCase) ? header.Get<string>("TIMESYS")?.Trim() ?? "UTC" : ctype;
-        return Build(header, scale, header.Get<string>($"CUNIT{axis}{a}")?.Trim() ?? header.Get<string>("TIMEUNIT")?.Trim() ?? "s",
-            header.Get<string>("TREFPOS")?.Trim(), header.Get<string>("TREFDIR")?.Trim(),
-            Number(header, $"CSYER{axis}{a}", out double sy) ? sy : null, Number(header, $"CRDER{axis}{a}", out double rd) ? rd : null, imageAxis: true);
+        string scale = ctype.Equals("TIME", StringComparison.OrdinalIgnoreCase) ? Text(header, "TIMESYS") ?? "UTC" : ctype;
+        return Build(header, scale, Text(header, $"CUNIT{axis}{a}") ?? Text(header, "TIMEUNIT") ?? "s",
+            ["TREFPOS"], ["TREFDIR"],
+            $"CSYER{axis}{a}", $"CRDER{axis}{a}", imageAxis: true);
     }
 
     /// <summary>
@@ -243,12 +328,11 @@ public sealed class TimeFrame
         int columns = header.TryGetValue("TFIELDS", out int fields) ? Math.Min(fields, MaxColumns) : MaxColumns;
         if (columns < 0) throw new FitsException($"Invalid TFIELDS {columns}.");
         ArgumentOutOfRangeException.ThrowIfGreaterThan(column, columns);
-        string? ctype = header.Get<string>("TCTYP" + column)?.Trim();
-        string scale = ctype is null || ctype.Equals("TIME", StringComparison.OrdinalIgnoreCase) ? header.Get<string>("TIMESYS")?.Trim() ?? "UTC" : ctype;
-        return Build(header, scale, header.Get<string>("TCUNI" + column)?.Trim() ?? header.Get<string>("TIMEUNIT")?.Trim() ?? "s",
-            header.Get<string>("TRPOS" + column)?.Trim() ?? header.Get<string>("TREFPOS")?.Trim(),
-            header.Get<string>("TRDIR" + column)?.Trim() ?? header.Get<string>("TREFDIR")?.Trim(),
-            Number(header, "TCSYE" + column, out double sy) ? sy : null, Number(header, "TCRDE" + column, out double rd) ? rd : null, imageAxis: false);
+        string? ctype = Text(header, "TCTYP" + column);
+        string scale = ctype is null || ctype.Equals("TIME", StringComparison.OrdinalIgnoreCase) ? Text(header, "TIMESYS") ?? "UTC" : ctype;
+        return Build(header, scale, Text(header, "TCUNI" + column) ?? Text(header, "TIMEUNIT") ?? "s",
+            ["TRPOS" + column, "TREFPOS"], ["TRDIR" + column, "TREFDIR"],
+            "TCSYE" + column, "TCRDE" + column, imageAxis: false);
     }
 
     /// <summary>Whether a CTYPE names a time axis: <c>TIME</c> or a time scale of Table 30 of the standard.</summary>
@@ -264,7 +348,7 @@ public sealed class TimeFrame
 
     private static FitsTime ReadReference(FitsHeader h, TimeScale scale)
     {
-        bool hasM = h.Contains("MJDREF") || h.Contains("MJDREFI") || h.Contains("MJDREFF");
+        bool hasM = Defined(h, "MJDREF") || Defined(h, "MJDREFI") || Defined(h, "MJDREFF");
         if (hasM)
         {
             bool parts = Number(h, "MJDREFI", out double mi) & Number(h, "MJDREFF", out double mf);
@@ -272,15 +356,16 @@ public sealed class TimeFrame
             if (Number(h, "MJDREF", out double m)) return FitsTime.FromMjd(m, scale);
             return FitsTime.FromMjdParts(Number(h, "MJDREFI", out double i) ? i : 0.0, Number(h, "MJDREFF", out double f) ? f : 0.0, scale);
         }
-        if (h.Contains("JDREF") || h.Contains("JDREFI") || h.Contains("JDREFF"))
+        if (Defined(h, "JDREF") || Defined(h, "JDREFI") || Defined(h, "JDREFF"))
         {
             bool parts = Number(h, "JDREFI", out double ji) & Number(h, "JDREFF", out double jf);
             if (parts) return FitsTime.FromJdParts(ji, jf, scale);
             if (Number(h, "JDREF", out double j)) return FitsTime.FromJd(j, scale);
             return FitsTime.FromJdParts(Number(h, "JDREFI", out double i) ? i : 0.0, Number(h, "JDREFF", out double f) ? f : 0.0, scale);
         }
-        if (h.Get<string>("DATEREF") is { } date)
+        if (Defined(h, "DATEREF"))
         {
+            string date = h.Get<string>("DATEREF") ?? throw new FitsException("DATEREF must be a string.");
             if (!FitsTime.TryParse(date, scale, out var t)) throw new FitsException($"DATEREF '{date}' is not a FITS datetime.");
             return t;
         }

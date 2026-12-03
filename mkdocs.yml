@@ -77,6 +77,7 @@ nav:
     - Eleris.FitsNet.Wcs:
       - "FitsTime": api/Eleris.FitsNet.Wcs.FitsTime.md
       - "TimeFrame": api/Eleris.FitsNet.Wcs.TimeFrame.md
+      - "TimeKeywordIssue": api/Eleris.FitsNet.Wcs.TimeKeywordIssue.md
       - "TimeScale": api/Eleris.FitsNet.Wcs.TimeScale.md
       - "TimeScales": api/Eleris.FitsNet.Wcs.TimeScales.md
       - "WorldAxisKind": api/Eleris.FitsNet.Wcs.WorldAxisKind.md

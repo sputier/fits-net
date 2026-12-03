@@ -22,6 +22,11 @@ same as before, byte for byte, except where noted.
   while `ForAxis(header, axis)` counts from one.
 - `TimeFrame.ForAxis` refuses an axis without `CTYPEi`, which it took for a time axis. `ForAxis` and `ForColumn` refuse a number
   below 1, above 999 or, for a column, beyond `TFIELDS`.
+- A time keyword that only informs and cannot be used no longer makes `TimeFrame` throw: it is left out and listed, with the
+  reason, in the new `TimeFrame.IgnoredKeywords`. `TIMEUNIT`, the axis and column units, `MJDREF`, `JDREF`, `DATEREF` and
+  `TIMEOFFS` still throw. A keyword with an undefined value counts as absent.
+- `TimeFrame` throws a `FitsException` for a time scale or unit that is not a string, which it replaced by the default, and for a
+  `TIMEOFFS` out of the range of a time, which only failed later.
 
 ## 0.3.0
 

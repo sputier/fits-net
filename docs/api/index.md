@@ -49,6 +49,7 @@ Every public type of the library, by namespace. The pages are generated from the
 | --- | --- | --- |
 | [`FitsTime`](Eleris.FitsNet.Wcs.FitsTime.md) | struct | An instant on a time scale (standard section 9): a day number and the seconds into the day, which keeps nanoseconds over any span of years. |
 | [`TimeFrame`](Eleris.FitsNet.Wcs.TimeFrame.md) | class | The time coordinate frame of an HDU (standard section 9): time scale, unit, reference time and position, errors, the global time keywords, and the means to turn the time values of the data (an image axis, a table column) into [`FitsTime`](Eleris.FitsNet.Wcs.FitsTime.md) instants. |
+| [`TimeKeywordIssue`](Eleris.FitsNet.Wcs.TimeKeywordIssue.md) | class | A time keyword that a [`TimeFrame`](Eleris.FitsNet.Wcs.TimeFrame.md) could not use and left out. |
 | [`TimeScale`](Eleris.FitsNet.Wcs.TimeScale.md) | enum | The time scales of Table 30 of the standard (synonyms are folded: TDT and ET into TT, IAT into TAI, GMT into UTC). |
 | [`TimeScales`](Eleris.FitsNet.Wcs.TimeScales.md) | class | Names, synonyms and conversions of time scales. |
 | [`WorldAxisKind`](Eleris.FitsNet.Wcs.WorldAxisKind.md) | enum | The kind of a world coordinate axis. |
