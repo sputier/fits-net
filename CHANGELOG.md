@@ -39,6 +39,8 @@ same as before, byte for byte, except where noted.
   includes unsigned 16-bit pixels below 32768, stored as negative numbers.
 - `Compress` throws an `ArgumentException` for an image without pixels (it threw a `FitsException`) and for floating point pixels
   left unquantized for an integer algorithm (it threw an `InvalidOperationException`).
+- `WorldCoordinateSystem.Equinox` has the default of the standard when `EQUINOX` is missing: 1950 for `FK4` and `FK4-NO-E`,
+  2000 for `FK5`. It was `null`.
 
 ## 0.3.0
 

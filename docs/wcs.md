@@ -188,7 +188,7 @@ foreach (char letter in WorldCoordinateSystem.AlternatesIn(header))
 | `AxisCount` | `WCSAXES` | Number of axes |
 | `CoordinateTypes`, `Units` | `CTYPEi`, `CUNITi` | As written |
 | `ReferencePixel`, `ReferenceValue` | `CRPIXj`, `CRVALi` | As written |
-| `RadeSys`, `Equinox` | `RADESYS`, `EQUINOX` | The reference frame; when `RADESYS` is missing, the default of the standard is used (`FK4`, `FK5` or `ICRS` depending on the equinox) |
+| `RadeSys`, `Equinox` | `RADESYS`, `EQUINOX` | The reference frame; when `RADESYS` is missing, the default of the standard is used (`FK4`, `FK5` or `ICRS` depending on the equinox). When `EQUINOX` is missing, it is 1950 for `FK4` and `FK4-NO-E`, 2000 for `FK5`, and `null` otherwise |
 | `LongitudePole`, `LatitudePole` | `LONPOLE`, `LATPOLE` | `null` when not given |
 | `TimeAxis` | | Index of the time axis, or -1 |
 
