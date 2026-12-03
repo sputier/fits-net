@@ -14,6 +14,8 @@ same as before, byte for byte, except where noted.
   longer. The level is ignored for tables.
 - Rice data with an FS code that no encoder writes (it can only be damaged data, for 4-byte pixels) is refused with a `FitsException`;
   it used to give pixels that depended on an overflow.
+- Reading a long string spread over many `CONTINUE` cards takes a time proportional to their number. It grew with its square, so a
+  header of a few megabytes could block the reader. The values read are the same.
 
 ## 0.3.0
 
