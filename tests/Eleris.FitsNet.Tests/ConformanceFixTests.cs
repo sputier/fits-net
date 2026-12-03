@@ -74,6 +74,22 @@ public class ConformanceFixTests
     }
 
     [Fact]
+    public void An_empty_piece_that_uncovers_another_ampersand_keeps_the_long_string_going()
+    {
+        var h = Read(HeaderBytes("SIMPLE  =                    T", "LONG    = 'x&&'", "CONTINUE  ''", "CONTINUE  'y'"), strict: false);
+        Assert.Equal("xy", h.Get<string>("LONG"));
+    }
+
+    [Fact]
+    public void A_continue_card_without_a_string_ends_the_long_string_and_is_kept()
+    {
+        byte[] original = HeaderBytes("SIMPLE  =                    T", "LONG    = 'abc&'", "CONTINUE  'def&'", "CONTINUE  42", "CONTINUE  'ghi'");
+        var h = Read(original, strict: false);
+        Assert.Equal("abcdef&", h.Get<string>("LONG"));
+        Assert.Equal(original, h.ToBytes());
+    }
+
+    [Fact]
     public void The_long_string_convention_card_is_not_duplicated_and_only_added_when_needed()
     {
         var h = new FitsHeader().Set("LONGSTRN", "OGIP 1.0").Set("TEXT", new string('x', 300));
