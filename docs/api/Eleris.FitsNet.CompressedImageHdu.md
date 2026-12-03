@@ -121,6 +121,10 @@ public static CompressedImageHdu Compress(ImageHdu image, CompressionOptions? op
 - `image` — The image to compress; it is not modified.
 - `options` — The compression options, or null for Rice compression with default settings.
 
+**Exceptions**
+
+- [`ArgumentException`](https://learn.microsoft.com/dotnet/api/system.argumentexception) — The options are invalid, or a tile would hold more than 2^28 (268,435,456) pixels.
+
 <a id="eleris-fitsnet-compressedimagehdu-create-system-collections-generic-ireadonlylist-eleris-fitsnet-tablecolumn"></a>
 ### `Create(IReadOnlyList<TableColumn>)`
 

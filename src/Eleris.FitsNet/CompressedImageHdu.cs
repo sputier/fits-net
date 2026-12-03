@@ -15,8 +15,11 @@ public sealed class CompressedImageHdu : BinaryTableHdu
     private const string UncompressedData = "UNCOMPRESSED_DATA";
     private const string GzipData = "GZIP_COMPRESSED_DATA";
 
-    /// <summary>Largest number of pixels in one tile (bounds the memory a forged header can make us allocate).</summary>
-    private const double MaxTilePixels = 1 << 27;
+    /// <summary>
+    /// Largest number of pixels in one tile, for writing and reading alike, so that what is written can be read back. It bounds the
+    /// memory a forged header can make us allocate.
+    /// </summary>
+    private const double MaxTilePixels = 1 << 28;
 
     internal CompressedImageHdu(FitsHeader header, DataSource source) : base(header, source) { }
 
@@ -32,6 +35,16 @@ public sealed class CompressedImageHdu : BinaryTableHdu
 
     private static int ToInt(double value, string name) =>
         value is >= int.MinValue and <= int.MaxValue ? (int)value : throw new FitsException($"The compression parameter {name} is out of range.");
+
+    /// <summary>Refuses to write a tile that could not be read back.</summary>
+    internal static void RequireWritableTile(long[] axes, long[] tileShape, string parameterName)
+    {
+        double pixels = TileGrid.LargestTilePixels(axes, tileShape);
+        if (pixels > MaxTilePixels) throw new ArgumentException($"{TooLargeTile(pixels)} Choose smaller tiles with TileShape.", parameterName);
+    }
+
+    private static string TooLargeTile(double pixels) =>
+        $"A tile of {pixels.ToString("N0", CultureInfo.InvariantCulture)} pixels is larger than the supported maximum of {MaxTilePixels.ToString("N0", CultureInfo.InvariantCulture)}.";
 
     private Params ReadParams()
     {
@@ -81,9 +94,8 @@ public sealed class CompressedImageHdu : BinaryTableHdu
             throw new FitsException($"ZDITHER0 must be between 1 and {Quantizer.RandomCount}, not {seed}.");
         if (zbitpix == 64 && algorithm is "RICE_1" or "RICE_ONE" or "PLIO_1" or "HCOMPRESS_1")
             throw new FitsException($"{algorithm} cannot compress 64-bit integers.");
-        double tilePixels = 1;
-        for (int i = 0; i < naxis; i++) tilePixels *= Math.Min(tile[i], Math.Max(axes[i], 1));
-        if (tilePixels > MaxTilePixels) throw new FitsException($"A tile of {tilePixels.ToString("N0", CultureInfo.InvariantCulture)} pixels is larger than the supported maximum.");
+        double tilePixels = TileGrid.LargestTilePixels(axes, tile);
+        if (tilePixels > MaxTilePixels) throw new FitsException(TooLargeTile(tilePixels));
         return new Params(algorithm, (BitPix)zbitpix, axes, tile, block, bytePix, hscale, smooth, quant, seed);
     }
 
@@ -599,6 +611,7 @@ public sealed class CompressedImageHdu : BinaryTableHdu
     /// <summary>Compresses an image. The image is left untouched; its header cards (except structural ones) are copied.</summary>
     /// <param name="image">The image to compress; it is not modified.</param>
     /// <param name="options">The compression options, or null for Rice compression with default settings.</param>
+    /// <exception cref="ArgumentException">The options are invalid, or a tile would hold more than 2^28 (268,435,456) pixels.</exception>
     public static CompressedImageHdu Compress(ImageHdu image, CompressionOptions? options = null)
     {
         ArgumentNullException.ThrowIfNull(image);
@@ -619,6 +632,7 @@ public sealed class CompressedImageHdu : BinaryTableHdu
 
         long[] tileShape = options.TileShape ?? DefaultTile(axes, algo);
         if (tileShape.Length != axes.Length) throw new ArgumentException("TileShape needs one entry per axis.", nameof(options));
+        RequireWritableTile(axes, tileShape, nameof(options));
         var grid = new TileGrid(axes, tileShape);
         byte[] pixels = image.Source.ReadAll();   // big-endian, as stored: each tile converts its own part
         if (pixels.Length != grid.PixelCount * bp.BytesPerElement()) throw new FitsException("A tile holds the wrong number of bytes.");
