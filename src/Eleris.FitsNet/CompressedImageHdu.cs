@@ -611,7 +611,15 @@ public sealed class CompressedImageHdu : BinaryTableHdu
     /// <summary>Compresses an image. The image is left untouched; its header cards (except structural ones) are copied.</summary>
     /// <param name="image">The image to compress; it is not modified.</param>
     /// <param name="options">The compression options, or null for Rice compression with default settings.</param>
-    /// <exception cref="ArgumentException">The options are invalid, or a tile would hold more than 2^28 (268,435,456) pixels.</exception>
+    /// <exception cref="ArgumentException">
+    /// The image has no pixels, or the options are invalid or do not fit it (floating point pixels left unquantized for an integer
+    /// algorithm, a tile of more than 2^28 (268,435,456) pixels).
+    /// </exception>
+    /// <exception cref="NotSupportedException">The algorithm cannot compress this type of pixel (64-bit integers, PLIO_1 on floating point).</exception>
+    /// <exception cref="FitsException">
+    /// The pixels cannot be read from the source (damaged or truncated file, more than 2 GB) or stored: for PLIO_1, a value outside
+    /// 0 to 2^24 - 1. Reading the source can also throw the input and output errors of its file or stream.
+    /// </exception>
     public static CompressedImageHdu Compress(ImageHdu image, CompressionOptions? options = null)
     {
         ArgumentNullException.ThrowIfNull(image);
@@ -620,7 +628,7 @@ public sealed class CompressedImageHdu : BinaryTableHdu
 
         BitPix bp = image.BitPix;
         long[] axes = image.Axes.ToArray();
-        if (axes.Length == 0 || image.PixelCount == 0) throw new FitsException("An image without pixels cannot be compressed.");
+        if (axes.Length == 0 || image.PixelCount == 0) throw new ArgumentException("An image without pixels cannot be compressed.", nameof(image));
         bool floating = bp.IsFloatingPoint();
         var algo = options.Algorithm;
         if (!floating && bp == BitPix.Int64 && algo is CompressionAlgorithm.Rice or CompressionAlgorithm.Plio or CompressionAlgorithm.HCompress)
@@ -628,7 +636,7 @@ public sealed class CompressedImageHdu : BinaryTableHdu
         if (algo == CompressionAlgorithm.Plio && floating) throw new NotSupportedException("PLIO_1 is for integer masks.");
         bool quantize = floating && options.Quantization != QuantizationMethod.None;
         if (floating && !quantize && algo is CompressionAlgorithm.Rice or CompressionAlgorithm.Plio or CompressionAlgorithm.HCompress)
-            throw new InvalidOperationException($"{algo} needs the floating point pixels to be quantized; choose a quantization method or GZIP.");
+            throw new ArgumentException($"{algo} needs the floating point pixels to be quantized; choose a quantization method or GZIP.", nameof(options));
 
         long[] tileShape = options.TileShape ?? DefaultTile(axes, algo);
         if (tileShape.Length != axes.Length) throw new ArgumentException("TileShape needs one entry per axis.", nameof(options));
