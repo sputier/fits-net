@@ -18,6 +18,10 @@ same as before, byte for byte, except where noted.
   header of a few megabytes could block the reader. The values read are the same.
 - A tile holds at most 2^28 pixels (it was 2^27), and `Compress` refuses a larger one with an `ArgumentException`. It used to write
   such a tile, which could then not be read back.
+- `TimeFrame.ForAxis(header, wcs)` gives the frame of the time axis of a `WorldCoordinateSystem`, whose `TimeAxis` is zero-based
+  while `ForAxis(header, axis)` counts from one.
+- `TimeFrame.ForAxis` refuses an axis without `CTYPEi`, which it took for a time axis. `ForAxis` and `ForColumn` refuse a number
+  below 1, above 999 or, for a column, beyond `TFIELDS`.
 
 ## 0.3.0
 

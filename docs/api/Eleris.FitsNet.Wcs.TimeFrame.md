@@ -43,6 +43,7 @@ public sealed class TimeFrame
 
 | Member | Description |
 | --- | --- |
+| [`ForAxis(FitsHeader, WorldCoordinateSystem)`](#eleris-fitsnet-wcs-timeframe-foraxis-eleris-fitsnet-fitsheader-eleris-fitsnet-wcs-worldcoordinatesystem) | The frame of the time axis of a coordinate description, as [`TimeFrame.ForAxis`](#eleris-fitsnet-wcs-timeframe-foraxis-eleris-fitsnet-fitsheader-system-int32-system-char) builds it for the axis [`WorldCoordinateSystem.TimeAxis`](Eleris.FitsNet.Wcs.WorldCoordinateSystem.md#eleris-fitsnet-wcs-worldcoordinatesystem-timeaxis) of the description [`WorldCoordinateSystem.Alternate`](Eleris.FitsNet.Wcs.WorldCoordinateSystem.md#eleris-fitsnet-wcs-worldcoordinatesystem-alternate). |
 | [`ForAxis(FitsHeader, int, char)`](#eleris-fitsnet-wcs-timeframe-foraxis-eleris-fitsnet-fitsheader-system-int32-system-char) | The frame of a time axis of an image or random groups: CTYPEia may name the time scale, CUNITia overrides the unit, CSYERia and CRDERia the errors; the global keywords supply the rest. |
 | [`ForColumn(FitsHeader, int)`](#eleris-fitsnet-wcs-timeframe-forcolumn-eleris-fitsnet-fitsheader-system-int32) | The frame of a binary table column: TCTYPn, TCUNIn, TRPOSn and TRDIRn override the global keywords. |
 | [`FromBesselianEpoch(double)`](#eleris-fitsnet-wcs-timeframe-frombesselianepoch-system-double) | Instant of a Besselian epoch such as 1950.0 (ET, that is TT). |
@@ -272,6 +273,24 @@ public string Unit { get; }
 
 ## Method details
 
+<a id="eleris-fitsnet-wcs-timeframe-foraxis-eleris-fitsnet-fitsheader-eleris-fitsnet-wcs-worldcoordinatesystem"></a>
+### `ForAxis(FitsHeader, WorldCoordinateSystem)`
+
+The frame of the time axis of a coordinate description, as [`TimeFrame.ForAxis`](#eleris-fitsnet-wcs-timeframe-foraxis-eleris-fitsnet-fitsheader-system-int32-system-char) builds it for the axis [`WorldCoordinateSystem.TimeAxis`](Eleris.FitsNet.Wcs.WorldCoordinateSystem.md#eleris-fitsnet-wcs-worldcoordinatesystem-timeaxis) of the description [`WorldCoordinateSystem.Alternate`](Eleris.FitsNet.Wcs.WorldCoordinateSystem.md#eleris-fitsnet-wcs-worldcoordinatesystem-alternate).
+
+```csharp
+public static TimeFrame ForAxis(FitsHeader header, WorldCoordinateSystem wcs)
+```
+
+**Parameters**
+
+- `header` — The header of the image.
+- `wcs` — A coordinate description read from this header.
+
+**Exceptions**
+
+- [`ArgumentException`](https://learn.microsoft.com/dotnet/api/system.argumentexception) — The description has no time axis, or the header does not have this axis as a time axis.
+
 <a id="eleris-fitsnet-wcs-timeframe-foraxis-eleris-fitsnet-fitsheader-system-int32-system-char"></a>
 ### `ForAxis(FitsHeader, int, char)`
 
@@ -284,8 +303,13 @@ public static TimeFrame ForAxis(FitsHeader header, int axis, char alternate = ' 
 **Parameters**
 
 - `header` — The header of the image.
-- `axis` — The one-based number of the time axis (the `i` of `CTYPEi`).
+- `axis` — The one-based number of the time axis (the `i` of `CTYPEi`), not the zero-based [`WorldCoordinateSystem.TimeAxis`](Eleris.FitsNet.Wcs.WorldCoordinateSystem.md#eleris-fitsnet-wcs-worldcoordinatesystem-timeaxis).
 - `alternate` — The alternate description, a space for the primary one.
+
+**Exceptions**
+
+- [`ArgumentOutOfRangeException`](https://learn.microsoft.com/dotnet/api/system.argumentoutofrangeexception) — `axis` is not between 1 and 999.
+- [`ArgumentException`](https://learn.microsoft.com/dotnet/api/system.argumentexception) — The axis has no `CTYPEi`, or it does not name a time coordinate.
 
 <a id="eleris-fitsnet-wcs-timeframe-forcolumn-eleris-fitsnet-fitsheader-system-int32"></a>
 ### `ForColumn(FitsHeader, int)`
@@ -300,6 +324,10 @@ public static TimeFrame ForColumn(FitsHeader header, int column)
 
 - `header` — The header of the binary table.
 - `column` — The one-based number of the column (the `n` of `TTYPEn`).
+
+**Exceptions**
+
+- [`ArgumentOutOfRangeException`](https://learn.microsoft.com/dotnet/api/system.argumentoutofrangeexception) — `column` is not between 1 and 999, or is beyond `TFIELDS` when the header has it.
 
 <a id="eleris-fitsnet-wcs-timeframe-frombesselianepoch-system-double"></a>
 ### `FromBesselianEpoch(double)`

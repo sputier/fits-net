@@ -113,7 +113,7 @@ Console.WriteLine($"{instant.ToIsoString(0)} {value}");
 
 ### Table columns and image axes
 
-A time column of a binary table can override the global keywords with `TCTYPn`, `TCUNIn`, `TRPOSn` and `TRDIRn`. A time axis of an image is a coordinate whose `CTYPEi` is `TIME` or the name of a scale (see [World coordinates](wcs.md)). `TimeFrame.ForColumn` and `TimeFrame.ForAxis` build the frame that applies; `column` and `axis` are **one-based**, the `n` and `i` of the keywords.
+A time column of a binary table can override the global keywords with `TCTYPn`, `TCUNIn`, `TRPOSn` and `TRDIRn`. A time axis of an image is a coordinate whose `CTYPEi` is `TIME` or the name of a scale (see [World coordinates](wcs.md)). `TimeFrame.ForColumn` and `TimeFrame.ForAxis` build the frame that applies; `column` and `axis` are **one-based**, the `n` and `i` of the keywords. `WorldCoordinateSystem.TimeAxis` is zero-based: rather than adding one to it, give the description itself, `TimeFrame.ForAxis(header, wcs)`. A number out of range, an axis without `CTYPEi` or a description without a time axis is refused with an exception.
 
 <!-- example: Time.Columns -->
 ```csharp
