@@ -163,6 +163,10 @@ public static FitsFile Open(string path, FitsReadOptions? options = null)
 - `path` — The path of the file.
 - `options` — The reading options, or null for the defaults.
 
+**Exceptions**
+
+- [`ArgumentOutOfRangeException`](https://learn.microsoft.com/dotnet/api/system.argumentoutofrangeexception) — A limit of `options` is invalid.
+
 <a id="eleris-fitsnet-fitsfile-read-system-io-stream-eleris-fitsnet-fitsreadoptions"></a>
 ### `Read(Stream, FitsReadOptions)`
 
@@ -176,6 +180,10 @@ public static FitsFile Read(Stream stream, FitsReadOptions? options = null)
 
 - `stream` — The stream to read from, positioned at the start of the file; it is left open.
 - `options` — The reading options, or null for the defaults.
+
+**Exceptions**
+
+- [`ArgumentOutOfRangeException`](https://learn.microsoft.com/dotnet/api/system.argumentoutofrangeexception) — A limit of `options` is invalid.
 
 <a id="eleris-fitsnet-fitsfile-remove-eleris-fitsnet-hdu"></a>
 ### `Remove(Hdu)`

@@ -13,12 +13,21 @@ namespace Eleris.FitsNet;
 /// </param>
 /// <param name="MaxInputBytes">
 /// Upper bound on the bytes <see cref="FitsFile.Read(Stream, FitsReadOptions?)"/> takes from a stream into memory (never more than the 2 GB of a
-/// .NET array, which is the default); <see cref="FitsFile.Open"/> reads on demand and ignores it.
+/// .NET array, which is the default); <see cref="FitsFile.Open"/> reads on demand and does not apply it, though it refuses a negative one.
 /// </param>
 public sealed record FitsReadOptions(bool Strict = false, int MaxHeaderBlocks = 10_000, int MaxTotalHeaderBlocks = 50_000, long MaxInputBytes = 2_147_483_591L)
 {
     /// <summary>The default options: tolerant reading with the default limits.</summary>
     public static FitsReadOptions Default { get; } = new();
+
+    /// <summary>Refuses limits that no file could satisfy: they are mistakes of the caller, not faults of the file.</summary>
+    internal static void Validate(FitsReadOptions? options)
+    {
+        if (options is null) return;
+        if (options.MaxHeaderBlocks < 1) throw new ArgumentOutOfRangeException(nameof(options), "MaxHeaderBlocks must be at least 1.");
+        if (options.MaxTotalHeaderBlocks < 1) throw new ArgumentOutOfRangeException(nameof(options), "MaxTotalHeaderBlocks must be at least 1.");
+        if (options.MaxInputBytes < 0) throw new ArgumentOutOfRangeException(nameof(options), "MaxInputBytes cannot be negative.");
+    }
 }
 
 /// <summary>An ordered collection of header cards (without the END card, which is implicit).</summary>
@@ -293,8 +302,13 @@ public sealed class FitsHeader : IEnumerable<FitsCard>
     /// <summary>Reads a header (all 2880-byte blocks up to and including the one holding END) from the stream.</summary>
     /// <param name="stream">The stream, positioned at the start of a header.</param>
     /// <param name="options">The reading options, or null for the defaults.</param>
-    public static FitsHeader Read(Stream stream, FitsReadOptions? options = null) =>
-        ReadCore(stream, options, allowEndOfStream: false)!;
+    /// <exception cref="ArgumentOutOfRangeException">A limit of <paramref name="options"/> is invalid.</exception>
+    public static FitsHeader Read(Stream stream, FitsReadOptions? options = null)
+    {
+        ArgumentNullException.ThrowIfNull(stream);
+        FitsReadOptions.Validate(options);
+        return ReadCore(stream, options, allowEndOfStream: false)!;
+    }
 
     internal void ReplaceAll(IEnumerable<FitsCard> cards)
     {
@@ -337,10 +351,12 @@ public sealed class FitsHeader : IEnumerable<FitsCard>
     /// <param name="stream">The stream, positioned at the start of a header.</param>
     /// <param name="options">The reading options, or null for the defaults.</param>
     /// <param name="cancellationToken">A token that cancels the read.</param>
+    /// <exception cref="ArgumentOutOfRangeException">A limit of <paramref name="options"/> is invalid.</exception>
     public static async Task<FitsHeader> ReadAsync(Stream stream, FitsReadOptions? options = null,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(stream);
+        FitsReadOptions.Validate(options);
         options ??= FitsReadOptions.Default;
         var header = new FitsHeader();
         var images = new List<string>();

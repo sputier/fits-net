@@ -276,6 +276,10 @@ public static FitsHeader Read(Stream stream, FitsReadOptions? options = null)
 - `stream` — The stream, positioned at the start of a header.
 - `options` — The reading options, or null for the defaults.
 
+**Exceptions**
+
+- [`ArgumentOutOfRangeException`](https://learn.microsoft.com/dotnet/api/system.argumentoutofrangeexception) — A limit of `options` is invalid.
+
 <a id="eleris-fitsnet-fitsheader-readasync-system-io-stream-eleris-fitsnet-fitsreadoptions-system-threading-cancellationtoken"></a>
 ### `ReadAsync(Stream, FitsReadOptions, CancellationToken)`
 
@@ -290,6 +294,10 @@ public static Task<FitsHeader> ReadAsync(Stream stream, FitsReadOptions? options
 - `stream` — The stream, positioned at the start of a header.
 - `options` — The reading options, or null for the defaults.
 - `cancellationToken` — A token that cancels the read.
+
+**Exceptions**
+
+- [`ArgumentOutOfRangeException`](https://learn.microsoft.com/dotnet/api/system.argumentoutofrangeexception) — A limit of `options` is invalid.
 
 <a id="eleris-fitsnet-fitsheader-remove-system-string"></a>
 ### `Remove(string)`

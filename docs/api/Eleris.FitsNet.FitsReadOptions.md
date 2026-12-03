@@ -22,7 +22,7 @@ public sealed record FitsReadOptions : IEquatable<FitsReadOptions>
 | --- | --- |
 | [`Default`](#eleris-fitsnet-fitsreadoptions-default) | The default options: tolerant reading with the default limits. |
 | [`MaxHeaderBlocks`](#eleris-fitsnet-fitsreadoptions-maxheaderblocks) | Upper bound on 2880-byte blocks read for one header, protecting against files without END. |
-| [`MaxInputBytes`](#eleris-fitsnet-fitsreadoptions-maxinputbytes) | Upper bound on the bytes [`FitsFile.Read`](Eleris.FitsNet.FitsFile.md#eleris-fitsnet-fitsfile-read-system-io-stream-eleris-fitsnet-fitsreadoptions) takes from a stream into memory (never more than the 2 GB of a .NET array, which is the default); [`FitsFile.Open`](Eleris.FitsNet.FitsFile.md#eleris-fitsnet-fitsfile-open-system-string-eleris-fitsnet-fitsreadoptions) reads on demand and ignores it. |
+| [`MaxInputBytes`](#eleris-fitsnet-fitsreadoptions-maxinputbytes) | Upper bound on the bytes [`FitsFile.Read`](Eleris.FitsNet.FitsFile.md#eleris-fitsnet-fitsfile-read-system-io-stream-eleris-fitsnet-fitsreadoptions) takes from a stream into memory (never more than the 2 GB of a .NET array, which is the default); [`FitsFile.Open`](Eleris.FitsNet.FitsFile.md#eleris-fitsnet-fitsfile-open-system-string-eleris-fitsnet-fitsreadoptions) reads on demand and does not apply it, though it refuses a negative one. |
 | [`MaxTotalHeaderBlocks`](#eleris-fitsnet-fitsreadoptions-maxtotalheaderblocks) | Upper bound on the 2880-byte header blocks of a whole file, all its HDUs together (it also bounds the number of extensions of a file whose headers are one block each); it applies to [`FitsFile.Open`](Eleris.FitsNet.FitsFile.md#eleris-fitsnet-fitsfile-open-system-string-eleris-fitsnet-fitsreadoptions) as well as to [`FitsFile.Read`](Eleris.FitsNet.FitsFile.md#eleris-fitsnet-fitsfile-read-system-io-stream-eleris-fitsnet-fitsreadoptions). |
 | [`Strict`](#eleris-fitsnet-fitsreadoptions-strict) | When true, any deviation from the standard throws a [`FitsException`](Eleris.FitsNet.FitsException.md). |
 
@@ -42,7 +42,7 @@ public FitsReadOptions(bool Strict = false, int MaxHeaderBlocks = 10000, int Max
 - `Strict` — When true, any deviation from the standard throws a [`FitsException`](Eleris.FitsNet.FitsException.md).
 - `MaxHeaderBlocks` — Upper bound on 2880-byte blocks read for one header, protecting against files without END.
 - `MaxTotalHeaderBlocks` — Upper bound on the 2880-byte header blocks of a whole file, all its HDUs together (it also bounds the number of extensions of a file whose headers are one block each); it applies to [`FitsFile.Open`](Eleris.FitsNet.FitsFile.md#eleris-fitsnet-fitsfile-open-system-string-eleris-fitsnet-fitsreadoptions) as well as to [`FitsFile.Read`](Eleris.FitsNet.FitsFile.md#eleris-fitsnet-fitsfile-read-system-io-stream-eleris-fitsnet-fitsreadoptions).
-- `MaxInputBytes` — Upper bound on the bytes [`FitsFile.Read`](Eleris.FitsNet.FitsFile.md#eleris-fitsnet-fitsfile-read-system-io-stream-eleris-fitsnet-fitsreadoptions) takes from a stream into memory (never more than the 2 GB of a .NET array, which is the default); [`FitsFile.Open`](Eleris.FitsNet.FitsFile.md#eleris-fitsnet-fitsfile-open-system-string-eleris-fitsnet-fitsreadoptions) reads on demand and ignores it.
+- `MaxInputBytes` — Upper bound on the bytes [`FitsFile.Read`](Eleris.FitsNet.FitsFile.md#eleris-fitsnet-fitsfile-read-system-io-stream-eleris-fitsnet-fitsreadoptions) takes from a stream into memory (never more than the 2 GB of a .NET array, which is the default); [`FitsFile.Open`](Eleris.FitsNet.FitsFile.md#eleris-fitsnet-fitsfile-open-system-string-eleris-fitsnet-fitsreadoptions) reads on demand and does not apply it, though it refuses a negative one.
 
 ## Property details
 
@@ -67,7 +67,7 @@ public int MaxHeaderBlocks { get; init; }
 <a id="eleris-fitsnet-fitsreadoptions-maxinputbytes"></a>
 ### `MaxInputBytes`
 
-Upper bound on the bytes [`FitsFile.Read`](Eleris.FitsNet.FitsFile.md#eleris-fitsnet-fitsfile-read-system-io-stream-eleris-fitsnet-fitsreadoptions) takes from a stream into memory (never more than the 2 GB of a .NET array, which is the default); [`FitsFile.Open`](Eleris.FitsNet.FitsFile.md#eleris-fitsnet-fitsfile-open-system-string-eleris-fitsnet-fitsreadoptions) reads on demand and ignores it.
+Upper bound on the bytes [`FitsFile.Read`](Eleris.FitsNet.FitsFile.md#eleris-fitsnet-fitsfile-read-system-io-stream-eleris-fitsnet-fitsreadoptions) takes from a stream into memory (never more than the 2 GB of a .NET array, which is the default); [`FitsFile.Open`](Eleris.FitsNet.FitsFile.md#eleris-fitsnet-fitsfile-open-system-string-eleris-fitsnet-fitsreadoptions) reads on demand and does not apply it, though it refuses a negative one.
 
 ```csharp
 public long MaxInputBytes { get; init; }
