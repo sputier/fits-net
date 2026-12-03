@@ -143,10 +143,13 @@ public sealed class FitsHeader : IEnumerable<FitsCard>
     /// <summary>Sets or clears (with <c>null</c>) the comment of the first card with the given keyword.</summary>
     /// <param name="keyword">The keyword of the card.</param>
     /// <param name="comment">The new comment, or null to remove it.</param>
+    /// <exception cref="KeyNotFoundException">There is no card with this keyword.</exception>
+    /// <exception cref="ArgumentException">The comment is not printable ASCII.</exception>
     public FitsHeader SetComment(string keyword, string? comment)
     {
         int index = _cards.FindIndex(c => c.Kind == FitsCardKind.Value && c.Keyword == keyword);
         if (index < 0) throw new KeyNotFoundException($"No card with keyword '{keyword}'.");
+        FitsCard.ValidateText(comment, nameof(comment));
         _cards[index] = _cards[index].WithValue(_cards[index].Value, comment);
         _version++;
         return this;
