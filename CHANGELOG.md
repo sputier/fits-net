@@ -27,6 +27,8 @@ same as before, byte for byte, except where noted.
   `TIMEOFFS` still throw. A keyword with an undefined value counts as absent.
 - `TimeFrame` throws a `FitsException` for a time scale or unit that is not a string, which it replaced by the default, and for a
   `TIMEOFFS` out of the range of a time, which only failed later.
+- Reading a variable-length column of empty arrays with a negative `THEAP` throws a `FitsException`, not an
+  `ArgumentOutOfRangeException`.
 
 ## 0.3.0
 
