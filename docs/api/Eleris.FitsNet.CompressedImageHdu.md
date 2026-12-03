@@ -123,7 +123,9 @@ public static CompressedImageHdu Compress(ImageHdu image, CompressionOptions? op
 
 **Exceptions**
 
-- [`ArgumentException`](https://learn.microsoft.com/dotnet/api/system.argumentexception) — The options are invalid, or a tile would hold more than 2^28 (268,435,456) pixels.
+- [`ArgumentException`](https://learn.microsoft.com/dotnet/api/system.argumentexception) — The image has no pixels, or the options are invalid or do not fit it (floating point pixels left unquantized for an integer algorithm, a tile of more than 2^28 (268,435,456) pixels).
+- [`NotSupportedException`](https://learn.microsoft.com/dotnet/api/system.notsupportedexception) — The algorithm cannot compress this type of pixel (64-bit integers, PLIO\_1 on floating point).
+- [`FitsException`](Eleris.FitsNet.FitsException.md) — The pixels cannot be read from the source (damaged or truncated file, more than 2 GB) or stored: for PLIO\_1, a value outside 0 to 2^24 - 1. Reading the source can also throw the input and output errors of its file or stream.
 
 <a id="eleris-fitsnet-compressedimagehdu-create-system-collections-generic-ireadonlylist-eleris-fitsnet-tablecolumn"></a>
 ### `Create(IReadOnlyList<TableColumn>)`
