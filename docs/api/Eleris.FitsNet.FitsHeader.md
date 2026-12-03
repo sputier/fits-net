@@ -350,6 +350,11 @@ public FitsHeader SetComment(string keyword, string? comment)
 - `keyword` — The keyword of the card.
 - `comment` — The new comment, or null to remove it.
 
+**Exceptions**
+
+- [`KeyNotFoundException`](https://learn.microsoft.com/dotnet/api/system.collections.generic.keynotfoundexception) — There is no card with this keyword.
+- [`ArgumentException`](https://learn.microsoft.com/dotnet/api/system.argumentexception) — The comment is not printable ASCII.
+
 <a id="eleris-fitsnet-fitsheader-sethierarch-system-string-system-object-system-string"></a>
 ### `SetHierarch(string, object, string)`
 

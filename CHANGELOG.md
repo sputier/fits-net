@@ -29,6 +29,8 @@ same as before, byte for byte, except where noted.
   `TIMEOFFS` out of the range of a time, which only failed later.
 - Reading a variable-length column of empty arrays with a negative `THEAP` throws a `FitsException`, not an
   `ArgumentOutOfRangeException`.
+- `FitsHeader.SetComment` refuses a comment that is not printable ASCII with an `ArgumentException`, as `Set` does. It wrote it
+  as it was, which gave a file that strict reading refuses.
 
 ## 0.3.0
 
