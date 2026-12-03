@@ -31,6 +31,8 @@ same as before, byte for byte, except where noted.
   `ArgumentOutOfRangeException`.
 - `FitsHeader.SetComment` refuses a comment that is not printable ASCII with an `ArgumentException`, as `Set` does. It wrote it
   as it was, which gave a file that strict reading refuses.
+- `FitsFile.Open`, `FitsFile.Read` and `FitsHeader.Read` and `ReadAsync` refuse invalid `FitsReadOptions` limits with an
+  `ArgumentOutOfRangeException`. Some of them reported the file as damaged instead.
 
 ## 0.3.0
 

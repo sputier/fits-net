@@ -107,8 +107,10 @@ public sealed class FitsFile : IReadOnlyList<Hdu>, IDisposable
     /// <summary>Opens a file lazily: pixel data is read from disk on demand. Dispose the result to release the file.</summary>
     /// <param name="path">The path of the file.</param>
     /// <param name="options">The reading options, or null for the defaults.</param>
+    /// <exception cref="ArgumentOutOfRangeException">A limit of <paramref name="options"/> is invalid.</exception>
     public static FitsFile Open(string path, FitsReadOptions? options = null)
     {
+        FitsReadOptions.Validate(options);
         var stream = OpenForRead(path);
         try
         {
@@ -130,12 +132,12 @@ public sealed class FitsFile : IReadOnlyList<Hdu>, IDisposable
     /// <summary>Reads a whole file from a stream into memory. The stream is left open.</summary>
     /// <param name="stream">The stream to read from, positioned at the start of the file; it is left open.</param>
     /// <param name="options">The reading options, or null for the defaults.</param>
+    /// <exception cref="ArgumentOutOfRangeException">A limit of <paramref name="options"/> is invalid.</exception>
     public static FitsFile Read(Stream stream, FitsReadOptions? options = null)
     {
         ArgumentNullException.ThrowIfNull(stream);
         options ??= FitsReadOptions.Default;
-        if (options.MaxInputBytes < 0) throw new ArgumentOutOfRangeException(nameof(options), "MaxInputBytes cannot be negative.");
-        if (options.MaxTotalHeaderBlocks < 1) throw new ArgumentOutOfRangeException(nameof(options), "MaxTotalHeaderBlocks must be at least 1.");
+        FitsReadOptions.Validate(options);
         long limit = Math.Min(options.MaxInputBytes, Array.MaxLength);
         string advice = limit == Array.MaxLength ? ": use FitsFile.Open, which reads on demand" : " (MaxInputBytes)";
         string size = limit.ToString("N0", CultureInfo.InvariantCulture);
