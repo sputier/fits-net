@@ -152,6 +152,8 @@ public abstract class TableHdu : Hdu
                     throw new ArgumentException($"'{key}' is not a supported per-column keyword; supported: TCTYP, TCUNI, TCRPX, TCRVL, TCDLT, TCROT, TRPOS, TDMIN, TDMAX, TLMIN, TLMAX, TUCD, TUTYP (upper case).", nameof(columns));
         }
 
+        if (!IsAscii) RequirePossibleDimensions(columns);
+
         // Work on copies: encoding refreshes derived metadata (variable-length maxima, TBCOL) that must not leak into the caller's objects.
         var work = columns.Select(c => c.Clone()).ToList();
         var (data, rows, rowWidth, heap) = EncodeColumns(work, knownRows);
@@ -163,6 +165,36 @@ public abstract class TableHdu : Hdu
         for (int i = 0; i < work.Count; i++) work[i].WriteToHeader(Header, i + 1, IsAscii);
         MoveTfields();
         Source = new MemoryDataSource(data);
+    }
+
+    /// <summary>
+    /// Refuses a TDIM describing more elements than a cell holds. One that the table already has is kept, so that a file that has it
+    /// can still be modified.
+    /// </summary>
+    private void RequirePossibleDimensions(IReadOnlyList<TableColumn> columns)
+    {
+        foreach (var c in columns)
+        {
+            if (c.Dimensions is not { } dimensions) continue;
+            var format = c.BinaryFormat;
+            if (format.IsVariable || Fits(dimensions, format.Repeat)) continue;
+            if (Header.Contains("TFIELDS") && Columns.Any(old => old.Format == c.Format && old.Dimensions is { } kept && kept.SequenceEqual(dimensions)))
+                continue; // a new table has no columns to keep one from
+            throw new ArgumentException($"Column '{c.Name}': dimensions ({string.Join(',', dimensions)}) do not fit in a cell of format '{c.Format}'.", nameof(columns));
+        }
+
+        static bool Fits(long[] dimensions, long repeat)
+        {
+            if (dimensions.Length == 0 || dimensions.Any(d => d < 0)) return false;
+            if (dimensions.Contains(0L)) return true;
+            long elements = 1;
+            foreach (long d in dimensions)
+            {
+                if (d > repeat / elements) return false;
+                elements *= d;
+            }
+            return true;
+        }
     }
 
     /// <summary>Appends a column (its data must have <see cref="RowCount"/> rows).</summary>

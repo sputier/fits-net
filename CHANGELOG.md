@@ -33,6 +33,8 @@ same as before, byte for byte, except where noted.
   as it was, which gave a file that strict reading refuses.
 - `FitsFile.Open`, `FitsFile.Read` and `FitsHeader.Read` and `ReadAsync` refuse invalid `FitsReadOptions` limits with an
   `ArgumentOutOfRangeException`. Some of them reported the file as damaged instead.
+- Writing a binary table column whose `TDIM` describes more elements than a cell holds throws an `ArgumentException`. A `TDIM`
+  the table already has is kept; building a new table from the columns of such a file is refused.
 
 ## 0.3.0
 
