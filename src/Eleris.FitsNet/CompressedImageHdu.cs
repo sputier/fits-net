@@ -7,7 +7,7 @@ namespace Eleris.FitsNet;
 /// <summary>
 /// A tile-compressed image (standard section 10): a binary table with <c>ZIMAGE = T</c> whose rows hold the compressed tiles.
 /// It is a <see cref="BinaryTableHdu"/>, so the table API still works, and it adds the image API: <see cref="Decompress(int)"/>,
-/// <see cref="ReadPixels{T}()"/> and <see cref="Compress"/>.
+/// <see cref="ReadPixels{T}()"/> and <see cref="Compress(ImageHdu, CompressionOptions?)"/>.
 /// </summary>
 public sealed class CompressedImageHdu : BinaryTableHdu
 {
@@ -531,7 +531,7 @@ public sealed class CompressedImageHdu : BinaryTableHdu
     /// <param name="rows">One column of data for each column of the table, in the same order, holding the rows to add.</param>
     public override void AppendRows(IReadOnlyList<TableColumn> rows) => throw new NotSupportedException(EditMessage);
 
-    /// <summary>Not available: use <see cref="Create{T}"/> or <see cref="Compress"/> to build a compressed image.</summary>
+    /// <summary>Not available: use <see cref="Create{T}"/> or <see cref="Compress(ImageHdu, CompressionOptions?)"/> to build a compressed image.</summary>
     /// <param name="columns">The columns, each with its data; they must all have the same number of rows.</param>
     public static new BinaryTableHdu Create(IReadOnlyList<TableColumn> columns) => throw new NotSupportedException(
         "Use CompressedImageHdu.Create<T>(pixels, axes, options) or ImageHdu.Compress() to build a compressed image.");
@@ -620,7 +620,27 @@ public sealed class CompressedImageHdu : BinaryTableHdu
     /// The pixels cannot be read from the source (damaged or truncated file, more than 2 GB) or stored: for PLIO_1, a value outside
     /// 0 to 2^24 - 1. Reading the source can also throw the input and output errors of its file or stream.
     /// </exception>
-    public static CompressedImageHdu Compress(ImageHdu image, CompressionOptions? options = null)
+    public static CompressedImageHdu Compress(ImageHdu image, CompressionOptions? options = null) =>
+        Compress(image, options, CancellationToken.None);
+
+    /// <summary>
+    /// Compresses an image, as <see cref="Compress(ImageHdu, CompressionOptions?)"/> does, checking <paramref name="cancellationToken"/>
+    /// before reading the pixels and before each tile.
+    /// </summary>
+    /// <param name="image">The image to compress; it is not modified.</param>
+    /// <param name="options">The compression options, or null for Rice compression with default settings.</param>
+    /// <param name="cancellationToken">The token that cancels the compression.</param>
+    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was cancelled.</exception>
+    /// <exception cref="ArgumentException">
+    /// The image has no pixels, or the options are invalid or do not fit it (floating point pixels left unquantized for an integer
+    /// algorithm, a tile of more than 2^28 (268,435,456) pixels).
+    /// </exception>
+    /// <exception cref="NotSupportedException">The algorithm cannot compress this type of pixel (64-bit integers, PLIO_1 on floating point).</exception>
+    /// <exception cref="FitsException">
+    /// The pixels cannot be read from the source (damaged or truncated file, more than 2 GB) or stored: for PLIO_1, a value outside
+    /// 0 to 2^24 - 1. Reading the source can also throw the input and output errors of its file or stream.
+    /// </exception>
+    public static CompressedImageHdu Compress(ImageHdu image, CompressionOptions? options, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(image);
         options ??= new CompressionOptions();
@@ -642,6 +662,7 @@ public sealed class CompressedImageHdu : BinaryTableHdu
         if (tileShape.Length != axes.Length) throw new ArgumentException("TileShape needs one entry per axis.", nameof(options));
         RequireWritableTile(axes, tileShape, nameof(options));
         var grid = new TileGrid(axes, tileShape);
+        cancellationToken.ThrowIfCancellationRequested();
         byte[] pixels = image.Source.ReadAll();   // big-endian, as stored: each tile converts its own part
         if (pixels.Length != grid.PixelCount * bp.BytesPerElement()) throw new FitsException("A tile holds the wrong number of bytes.");
 
@@ -735,7 +756,7 @@ public sealed class CompressedImageHdu : BinaryTableHdu
                     ArrayPool<int>.Shared.Return(ints);
                 }
             }
-        });
+        }, cancellationToken);
         bool anyFallback = anyFallbackFlag != 0, anyNaN = anyNaNFlag != 0;
 
         var columns = new List<TableColumn>
