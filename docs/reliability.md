@@ -86,6 +86,12 @@ Other fixed limits:
 - `ReadPixels`, `ReadColumn` and the like return a new array each time. Keep the result if you use it again.
 - Compression keeps a bounded number of tiles in flight, and reduces the parallelism when the tiles are very large.
 
+## Size of decompressed images
+
+A compressed image can be far larger once decompressed than the file that holds it: a few bytes of Rice or PLIO data can describe millions of pixels, and a file of a few megabytes can ask for the largest array .NET holds, about 2 GB, plus the buffers of the tiles being decompressed. This is allowed by the format, and the library has no option to cap it. When the memory runs out, decompression fails with a `FitsException`, but only after the memory has been asked for.
+
+For files you do not control, check the size announced before you call `ReadPixels`, `ReadRawPixels` or `Decompress`: multiply the `Axes` of the `CompressedImageHdu` together and by the size of one value (given by `BitPix`), and refuse what your application does not expect. Reading these two properties decompresses nothing.
+
 ## Dispose
 
 `FitsFile.Open` keeps the file open. Dispose the `FitsFile` when you have finished, with `using`. After that, an HDU that was waiting for its data on disk cannot read it any more.
