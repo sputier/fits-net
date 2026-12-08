@@ -194,7 +194,7 @@ How the system carries out the asynchronous I/O depends on the platform. On Wind
 
 ## Checksums when saving
 
-The second argument of `Save` is a [`ChecksumPolicy`](api/Eleris.FitsNet.ChecksumPolicy.md): `Auto` (the default) keeps up to date the checksums that already exist, `Always` writes them in every HDU, `Never` removes them. See [Checksums](checksums.md).
+The second argument of `Save` is a [`ChecksumPolicy`](api/Eleris.FitsNet.ChecksumPolicy.md): `Auto` (the default) keeps up to date the checksums that already exist, `Always` writes them in every HDU, `Never` removes them. A file without HDUs is written as one empty primary image, to which the policy applies too. See [Checksums](checksums.md).
 
 ## Reading options
 
