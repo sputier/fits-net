@@ -71,6 +71,8 @@ The defaults suit files that you trust. For files you do not control, set the li
 | `MaxTotalHeaderBlocks` | 50 000 blocks | Millions of tiny extensions |
 | `MaxInputBytes` | 2 147 483 591 | A stream that is too large to hold in memory (`FitsFile.Read` only) |
 
+Headers cost more memory than they take in the file: parsing allocates about 300 to 600 bytes for each card of 80 characters, most of which is kept as long as the header. With the defaults, one header can therefore take about 200 MB, and the headers of a file of 144 MB made of nothing else, close to 1 GB. For files you do not control, lower `MaxHeaderBlocks` and `MaxTotalHeaderBlocks`: real headers rarely need more than a few dozen blocks.
+
 Other fixed limits:
 
 - An array that is read in one piece (pixels, a column) cannot exceed what a .NET array holds, about 2 GB. Larger data is read by regions (`ReadRegion`), which avoids loading it.

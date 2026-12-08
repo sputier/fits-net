@@ -27,6 +27,8 @@ same as before, byte for byte, except where noted.
   `TIMEOFFS` still throw. A keyword with an undefined value counts as absent.
 - `TimeFrame` throws a `FitsException` for a time scale or unit that is not a string, which it replaced by the default, and for a
   `TIMEOFFS` out of the range of a time, which only failed later.
+- Reading a header allocates less: about 180 bytes less per card, and half as much for a long string. `docs/reliability.md` now says
+  how much memory headers cost, for the limits to set on files you do not control. The default limits are unchanged.
 - A `PVi_m` of a celestial axis that the projection does not use no longer makes `WorldCoordinateSystem.FromHeader` throw (`PV1_5` to
   `PV1_29` did): it is ignored and listed in the new `WorldCoordinateSystem.UnusedParameters`, like those that were already ignored
   without a word. `TPV` descriptions are unchanged.

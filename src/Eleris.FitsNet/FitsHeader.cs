@@ -387,14 +387,10 @@ public sealed class FitsHeader : IEnumerable<FitsCard>
         for (int i = 0; i < CardsPerBlock; i++)
         {
             var span = block.AsSpan(i * FitsCard.CardLength, FitsCard.CardLength);
-            var chars = new char[FitsCard.CardLength];
-            for (int k = 0; k < span.Length; k++)
-            {
-                byte b = span[k];
-                if (b is < 0x20 or > 0x7E && options.Strict) throw new FitsException($"Illegal character 0x{b:X2} in header.");
-                chars[k] = (char)b; // tolerant mode keeps the byte (as Latin-1) so that a read/write round trip loses nothing
-            }
-            string image = new(chars);
+            if (options.Strict && span.IndexOfAnyExceptInRange((byte)0x20, (byte)0x7E) is var illegal && illegal >= 0)
+                throw new FitsException($"Illegal character 0x{span[illegal]:X2} in header.");
+            // tolerant mode keeps every byte (as Latin-1) so that a read/write round trip loses nothing
+            string image = Encoding.Latin1.GetString(span);
             if (image.StartsWith("END     ", StringComparison.Ordinal) && image.AsSpan(8).IsWhiteSpace())
             {
                 if (options.Strict)
