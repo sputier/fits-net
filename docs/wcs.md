@@ -30,6 +30,7 @@ Rules of the conversion:
 - **Celestial coordinates** are in degrees, whatever the `CUNITi` is. The other axes are in the unit of their `CUNITi`, as written in the header.
 - `PixelToWorld` takes and returns one value per axis, in the order of the axes. `LongitudeAxis` and `LatitudeAxis` give the zero-based index of the celestial axes, or -1 when there are none.
 - The description can use `PCi_j`, `CDi_j` or the old `CROTAi` for the rotation, and `PVi_m`, `LONPOLE` and `LATPOLE` for the projection.
+- A `PVi_m` of a celestial axis that the projection does not use is ignored, and listed in `UnusedParameters`. If the list is not empty, check that the header does not describe a distortion with them (SCAMP polynomials written with `TAN` instead of `TPV`), which is then not applied.
 
 ### Projections
 

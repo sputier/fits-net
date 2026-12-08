@@ -126,9 +126,6 @@ public sealed class WorldCoordinateSystem
                 if (h.TryGetValue($"PV{_lat + 1}_{m}{a}", out double v)) pv[m] = v;
             // PVi_1 and PVi_2 of the longitude axis give the native fiducial point; the projection only moves its own fiducial
             // point when PVi_0 is not zero, and then only if both are given.
-            for (int m = 5; m < 30 && !tpv; m++)
-                if (h.Contains($"PV{_lng + 1}_{m}{a}"))
-                    throw new FitsException($"PV{_lng + 1}_{m}{a}: only PVi_0 to PVi_4 are defined for the longitude axis.");
             double? phi0 = !tpv && h.TryGetValue($"PV{_lng + 1}_1{a}", out double p0) ? p0 : null;
             double? theta0 = !tpv && h.TryGetValue($"PV{_lng + 1}_2{a}", out double t0) ? t0 : null;
             if (theta0 is { } th && Math.Abs(th) > 90.0)
@@ -138,6 +135,7 @@ public sealed class WorldCoordinateSystem
             }
             bool moved = !tpv && h.TryGetValue($"PV{_lng + 1}_0{a}", out double flag) && flag != 0.0 && phi0 is not null && theta0 is not null;
             _projection = Projection.Create(tpv ? "TAN" : ProjectionCode, pv, moved ? phi0 : null, moved ? theta0 : null);
+            if (!tpv) UnusedParameters = ParametersNotUsed(h, a, _projection, _lng + 1, _lat + 1);
 
             // PVi_3 and PVi_4 of the longitude axis override LONPOLE and LATPOLE
             LongitudePole = !tpv && h.TryGetValue($"PV{_lng + 1}_3{a}", out double pv3) ? pv3 : h.TryGetValue("LONPOLE" + a, out double lp) ? lp : null;
@@ -238,6 +236,14 @@ public sealed class WorldCoordinateSystem
     /// description or not on the first two axes, and of any other convention (<c>-DSS</c>, <c>-WAT</c>...). Empty when nothing is ignored.
     /// </summary>
     public string UnappliedDistortion { get; }
+
+    /// <summary>
+    /// The <c>PVi_m</c> keywords of the celestial axes that the projection does not use, in the order of the header: they are ignored by the
+    /// transformations. On the longitude axis only <c>PVi_0</c> to <c>PVi_4</c> are defined; on the latitude axis each projection has its own
+    /// parameters. A list that is not empty can mean that a distortion written with them is not applied (SCAMP polynomials with
+    /// <c>TAN</c> instead of <c>TPV</c>). Empty for a <c>TPV</c> description and without celestial axes.
+    /// </summary>
+    public IReadOnlyList<string> UnusedParameters { get; } = [];
 
     /// <summary>What each axis is: linear, celestial, spectral, time, or one of the other time-related axes of section 9.6.</summary>
     public IReadOnlyList<WorldAxisKind> AxisKinds => _kindsView ??= Array.AsReadOnly(_kinds);
@@ -365,6 +371,29 @@ public sealed class WorldCoordinateSystem
     }
 
     // ---- CTYPE parsing --------------------------------------------------------------------------------------------
+
+    /// <summary>The <c>PVi_m</c> of the celestial axes <paramref name="lng"/> and <paramref name="lat"/> (one-based) that nothing reads.</summary>
+    private static IReadOnlyList<string> ParametersNotUsed(FitsHeader header, string alternate, Projection projection, int lng, int lat)
+    {
+        var unused = new List<string>();
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var card in header)
+        {
+            string k = card.Keyword;
+            if (card.Kind != FitsCardKind.Value || !k.StartsWith("PV", StringComparison.Ordinal)) continue;
+            int separator = k.IndexOf('_');
+            int end = k.Length - alternate.Length;
+            if (separator < 3 || end <= separator + 1 || !k.EndsWith(alternate, StringComparison.Ordinal)) continue;
+            if (!TryNumber(k.AsSpan(2, separator - 2), out int i) || !TryNumber(k.AsSpan(separator + 1, end - separator - 1), out int m)) continue;
+            bool ignored = i == lng ? m > 4 : i == lat && !projection.Uses(m);
+            if (ignored && seen.Add(k)) unused.Add(k);
+        }
+        return unused.AsReadOnly();
+
+        // digits only, written as the transformations look them up (no leading zero)
+        static bool TryNumber(ReadOnlySpan<char> text, out int number) =>
+            int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out number) && (text.Length == 1 || text[0] != '0');
+    }
 
     /// <summary>The four-character coordinate type of a celestial CTYPE (<c>RA--</c>, <c>GLON</c>, ...) or an empty string.</summary>
     private static string CoordinateType(string ctype)
