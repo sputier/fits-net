@@ -256,12 +256,12 @@ public class DistortionTests
     }
 
     [Fact]
-    public void The_parameters_of_the_other_projections_beyond_the_fourth_longitude_axis_value_are_still_refused()
+    public void The_parameters_of_the_other_projections_beyond_the_fourth_longitude_axis_value_are_ignored()
     {
         var header = new FitsHeader()
             .Set("CRPIX1", 100.0).Set("CRPIX2", 100.0).Set("CRVAL1", 10.0).Set("CRVAL2", 20.0)
             .Set("CTYPE1", "RA---COP").Set("CTYPE2", "DEC--COP").Set("CDELT1", -0.01).Set("CDELT2", 0.01).Set("PV2_1", 45.0)
             .Set("PV1_5", 1.0);
-        Assert.Throws<FitsException>(() => WorldCoordinateSystem.FromHeader(header));
+        Assert.Equal(["PV1_5"], WorldCoordinateSystem.FromHeader(header).UnusedParameters);
     }
 }
