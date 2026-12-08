@@ -82,24 +82,23 @@ internal static class FitsCardCodec
 
         if (field[i] == '\'')
         {
-            var sb = new StringBuilder();
-            i++;
+            int start = ++i;
+            StringBuilder? unescaped = null;   // only for a string with doubled quotes: the others are a slice of the card
             bool closed = false;
-            while (i < field.Length)
+            while (true)
             {
-                char c = field[i];
-                if (c == '\'')
-                {
-                    if (i + 1 < field.Length && field[i + 1] == '\'') { sb.Append('\''); i += 2; continue; }
-                    closed = true;
-                    i++;
-                    break;
-                }
-                sb.Append(c);
-                i++;
+                int quote = field[i..].IndexOf('\'');
+                if (quote < 0) { i = field.Length; break; }
+                i += quote;
+                if (i + 1 >= field.Length || field[i + 1] != '\'') { closed = true; break; }
+                (unescaped ??= new StringBuilder(field.Length)).Append(field[start..(i + 1)]);
+                i += 2;
+                start = i;
             }
-            if (!closed && strict) throw new FitsException("Unterminated string value.");
-            string text = sb.ToString().TrimEnd(' ');
+            ReadOnlySpan<char> last = field[start..i];
+            if (closed) i++;
+            else if (strict) throw new FitsException("Unterminated string value.");
+            string text = unescaped is null ? last.TrimEnd(' ').ToString() : unescaped.Append(last).ToString().TrimEnd(' ');
             while (i < field.Length && field[i] == ' ') i++;
             if (strict && i < field.Length && field[i] != '/') throw new FitsException("Unexpected text after string value.");
             string? comment = i < field.Length && field[i] == '/' ? ParseComment(field[(i + 1)..]) : null;
