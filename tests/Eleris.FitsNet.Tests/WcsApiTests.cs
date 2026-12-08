@@ -294,7 +294,6 @@ public class WcsApiTests
     {
         Assert.Throws<FitsException>(() => WorldCoordinateSystem.FromHeader(Tan().Set("CTYPE2", "GLAT-TAN")));     // RA with GLAT
         Assert.Throws<FitsException>(() => WorldCoordinateSystem.FromHeader(Tan().Set("CTYPE1", "GLON-TAN").Set("CTYPE2", "ELAT-TAN")));
-        Assert.Throws<FitsException>(() => WorldCoordinateSystem.FromHeader(Tan().Set("PV1_5", 1.0)));               // only PVi_0 to PVi_4 on the longitude axis
         Assert.Throws<FitsException>(() => WorldCoordinateSystem.FromHeader(Tan().Set("PV1_0", 1.0).Set("PV1_1", 0.0).Set("PV1_2", 95.0)));
         Assert.Equal("TAN", WorldCoordinateSystem.FromHeader(Tan().Set("CTYPE1", "GLON-TAN").Set("CTYPE2", "GLAT-TAN")).ProjectionCode);
         Assert.Equal("TAN", WorldCoordinateSystem.FromHeader(Tan().Set("CTYPE1", "HPLN-TAN").Set("CTYPE2", "HPLT-TAN")).ProjectionCode);

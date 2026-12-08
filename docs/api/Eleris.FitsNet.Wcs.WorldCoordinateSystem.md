@@ -33,6 +33,7 @@ public sealed class WorldCoordinateSystem
 | [`TimeAxis`](#eleris-fitsnet-wcs-worldcoordinatesystem-timeaxis) | Zero-based index of the time axis, or -1. |
 | [`UnappliedDistortion`](#eleris-fitsnet-wcs-worldcoordinatesystem-unapplieddistortion) | A distortion convention written after the projection code of the celestial CTYPEs that is not applied: the transformation is then the plain projection. |
 | [`Units`](#eleris-fitsnet-wcs-worldcoordinatesystem-units) | The CUNITi values as written in the header (celestial axes are nevertheless converted to degrees). |
+| [`UnusedParameters`](#eleris-fitsnet-wcs-worldcoordinatesystem-unusedparameters) | The `PVi_m` keywords of the celestial axes that the projection does not use, in the order of the header: they are ignored by the transformations. |
 
 ## Methods
 
@@ -218,6 +219,15 @@ The CUNITi values as written in the header (celestial axes are nevertheless conv
 
 ```csharp
 public IReadOnlyList<string> Units { get; }
+```
+
+<a id="eleris-fitsnet-wcs-worldcoordinatesystem-unusedparameters"></a>
+### `UnusedParameters`
+
+The `PVi_m` keywords of the celestial axes that the projection does not use, in the order of the header: they are ignored by the transformations. On the longitude axis only `PVi_0` to `PVi_4` are defined; on the latitude axis each projection has its own parameters. A list that is not empty can mean that a distortion written with them is not applied (SCAMP polynomials with `TAN` instead of `TPV`). Empty for a `TPV` description and without celestial axes.
+
+```csharp
+public IReadOnlyList<string> UnusedParameters { get; }
 ```
 
 ## Method details

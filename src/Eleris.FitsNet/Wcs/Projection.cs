@@ -113,6 +113,9 @@ internal abstract class Projection
     /// <summary>Native sphere to plane (the offsets of the fiducial point are not applied).</summary>
     protected abstract bool ForwardCore(double phi, double theta, out double x, out double y);
 
+    /// <summary>Whether <c>PVi_m</c> of the latitude axis is a parameter of this projection.</summary>
+    public virtual bool Uses(int m) => false;
+
     /// <summary>Validates the parameters; throws <see cref="FitsException"/> for unusable ones.</summary>
     protected virtual void Setup() { }
 
@@ -272,6 +275,8 @@ internal sealed class Zea() : Zenithal("ZEA")
 
 internal sealed class Sin() : Projection("SIN")
 {
+    public override bool Uses(int m) => m is 1 or 2;
+
     private double _xi, _eta;
 
     protected override double DefaultTheta0 => 90.0;
@@ -331,6 +336,8 @@ internal sealed class Sin() : Projection("SIN")
 
 internal sealed class Azp() : Projection("AZP")
 {
+    public override bool Uses(int m) => m is 1 or 2;
+
     private double _mu, _gamma;
 
     protected override double DefaultTheta0 => 90.0;
@@ -409,6 +416,8 @@ internal sealed class Azp() : Projection("AZP")
 
 internal sealed class Szp() : Projection("SZP")
 {
+    public override bool Uses(int m) => m is >= 1 and <= 3;
+
     private double _xp, _yp, _zp, _mu;
 
     protected override double DefaultTheta0 => 90.0;
@@ -489,6 +498,8 @@ internal sealed class Szp() : Projection("SZP")
 
 internal sealed class Zpn() : Zenithal("ZPN")
 {
+    public override bool Uses(int m) => m < Pv.Length;
+
     private double[] _p = [];
     private double _max = Math.PI;
 
@@ -564,6 +575,8 @@ internal sealed class Zpn() : Zenithal("ZPN")
 
 internal sealed class Air() : Zenithal("AIR")
 {
+    public override bool Uses(int m) => m == 1;
+
     private double _thetaB, _w, _largestRadius;
 
     protected override void Setup()
@@ -652,6 +665,8 @@ internal sealed class Air() : Zenithal("AIR")
 
 internal sealed class Cyp() : Projection("CYP")
 {
+    public override bool Uses(int m) => m is 1 or 2;
+
     private double _mu, _lambda;
 
     protected override void Setup()
@@ -680,6 +695,8 @@ internal sealed class Cyp() : Projection("CYP")
 
 internal sealed class Cea() : Projection("CEA")
 {
+    public override bool Uses(int m) => m == 1;
+
     private double _lambda;
 
     protected override void Setup()
@@ -867,6 +884,8 @@ internal sealed class Ait() : Projection("AIT")
 
 internal abstract class Conic(string code) : Projection(code)
 {
+    public override bool Uses(int m) => m is 1 or 2;
+
     protected double ThetaA, Eta, C, Y0Cone;
 
     protected override double DefaultTheta0 => ThetaA;
@@ -1004,6 +1023,8 @@ internal sealed class Coo() : Conic("COO")
 
 internal sealed class Bon() : Projection("BON")
 {
+    public override bool Uses(int m) => m == 1;
+
     private double _theta1, _y0;
 
     protected override void Setup()
@@ -1452,6 +1473,8 @@ internal sealed class Qsc() : QuadCube("QSC")
 
 internal sealed class Hpx() : Projection("HPX")
 {
+    public override bool Uses(int m) => m is 1 or 2;
+
     private double _h, _k;
     private int _m, _n;
     private double _equatorial, _w3, _w4, _w5, _w6, _w7;

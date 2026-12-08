@@ -27,6 +27,9 @@ same as before, byte for byte, except where noted.
   `TIMEOFFS` still throw. A keyword with an undefined value counts as absent.
 - `TimeFrame` throws a `FitsException` for a time scale or unit that is not a string, which it replaced by the default, and for a
   `TIMEOFFS` out of the range of a time, which only failed later.
+- A `PVi_m` of a celestial axis that the projection does not use no longer makes `WorldCoordinateSystem.FromHeader` throw (`PV1_5` to
+  `PV1_29` did): it is ignored and listed in the new `WorldCoordinateSystem.UnusedParameters`, like those that were already ignored
+  without a word. `TPV` descriptions are unchanged.
 - Every `Save` and `SaveAsync` throws an `ArgumentOutOfRangeException` for a value that is not a `ChecksumPolicy`; it behaved
   as `Always`. A file without HDUs saved with `Always` has `CHECKSUM` and `DATASUM` in the empty primary HDU written for it.
 - Reading a variable-length column of empty arrays with a negative `THEAP` throws a `FitsException`, not an
