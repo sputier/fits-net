@@ -281,6 +281,7 @@ public sealed class FitsFile : IReadOnlyList<Hdu>, IDisposable
     /// <summary>Writes the file to a stream.</summary>
     /// <param name="stream">The destination.</param>
     /// <param name="checksums">What to do with the CHECKSUM and DATASUM keywords.</param>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="checksums"/> is not a value of <see cref="ChecksumPolicy"/>.</exception>
     public void Save(Stream stream, ChecksumPolicy checksums = ChecksumPolicy.Auto) => Save(stream, checksums, CancellationToken.None);
 
     /// <summary>
@@ -291,11 +292,13 @@ public sealed class FitsFile : IReadOnlyList<Hdu>, IDisposable
     /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was cancelled before the file was written completely.</exception>
     /// <param name="stream">The destination.</param>
     /// <param name="checksums">What to do with the CHECKSUM and DATASUM keywords.</param>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="checksums"/> is not a value of <see cref="ChecksumPolicy"/>.</exception>
     /// <param name="cancellationToken">The token that cancels the save.</param>
     public void Save(Stream stream, ChecksumPolicy checksums, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(stream);
         ObjectDisposedException.ThrowIf(_disposed, this);
+        RequireKnown(checksums);
         WriteCore(stream, checksums, cancellationToken).Commit();
     }
 
@@ -310,11 +313,13 @@ public sealed class FitsFile : IReadOnlyList<Hdu>, IDisposable
     /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was cancelled before the file was written completely.</exception>
     /// <param name="stream">The destination.</param>
     /// <param name="checksums">What to do with the CHECKSUM and DATASUM keywords.</param>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="checksums"/> is not a value of <see cref="ChecksumPolicy"/>.</exception>
     /// <param name="cancellationToken">A token that cancels the save.</param>
     public async Task SaveAsync(Stream stream, ChecksumPolicy checksums = ChecksumPolicy.Auto, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(stream);
         ObjectDisposedException.ThrowIf(_disposed, this);
+        RequireKnown(checksums);
         (await WriteCoreAsync(stream, checksums, cancellationToken).ConfigureAwait(false)).Commit();
     }
 
@@ -411,13 +416,27 @@ public sealed class FitsFile : IReadOnlyList<Hdu>, IDisposable
         }
     }
 
+    private static void RequireKnown(ChecksumPolicy checksums)
+    {
+        if (checksums is not (ChecksumPolicy.Auto or ChecksumPolicy.Always or ChecksumPolicy.Never))
+            throw new ArgumentOutOfRangeException(nameof(checksums), checksums, "Unknown checksum policy.");
+    }
+
+    /// <summary>What is written for a file without HDUs: an empty primary image, with the checksums the policy asks for.</summary>
+    private static ImageHdu EmptyPrimary(ChecksumPolicy checksums)
+    {
+        var primary = new ImageHdu();
+        primary.ApplyChecksumPolicy(checksums, preserve: false);
+        return primary;
+    }
+
     /// <summary>Writes every HDU. The headers keep the changes of the save until the transaction is committed or rolled back.</summary>
     private SaveTransaction WriteCore(Stream stream, ChecksumPolicy checksums, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         if (_hdus.Count == 0)
         {
-            new ImageHdu().Header.Write(stream);
+            EmptyPrimary(checksums).Header.Write(stream);
             return SaveTransaction.Empty;
         }
 
@@ -452,7 +471,7 @@ public sealed class FitsFile : IReadOnlyList<Hdu>, IDisposable
         cancellationToken.ThrowIfCancellationRequested();
         if (_hdus.Count == 0)
         {
-            await new ImageHdu().Header.WriteAsync(stream, cancellationToken).ConfigureAwait(false);
+            await EmptyPrimary(checksums).Header.WriteAsync(stream, cancellationToken).ConfigureAwait(false);
             return SaveTransaction.Empty;
         }
 
@@ -497,6 +516,7 @@ public sealed class FitsFile : IReadOnlyList<Hdu>, IDisposable
     /// </exception>
     /// <param name="path">The path of the file to write.</param>
     /// <param name="checksums">What to do with the <c>CHECKSUM</c> and <c>DATASUM</c> keywords.</param>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="checksums"/> is not a value of <see cref="ChecksumPolicy"/>.</exception>
     public void Save(string path, ChecksumPolicy checksums = ChecksumPolicy.Auto) =>
         SaveToPath(path, checksums, FitsSaveMode.Overwrite, CancellationToken.None);
 
@@ -510,6 +530,7 @@ public sealed class FitsFile : IReadOnlyList<Hdu>, IDisposable
     /// <exception cref="IOException">The file could not be written or put in place (see <see cref="Save(string, ChecksumPolicy)"/>).</exception>
     /// <param name="path">The path of the file to write.</param>
     /// <param name="checksums">What to do with the <c>CHECKSUM</c> and <c>DATASUM</c> keywords.</param>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="checksums"/> is not a value of <see cref="ChecksumPolicy"/>.</exception>
     /// <param name="cancellationToken">The token that cancels the save.</param>
     public void Save(string path, ChecksumPolicy checksums, CancellationToken cancellationToken) =>
         SaveToPath(path, checksums, FitsSaveMode.Overwrite, cancellationToken);
@@ -532,6 +553,7 @@ public sealed class FitsFile : IReadOnlyList<Hdu>, IDisposable
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="mode"/> is not a value of <see cref="FitsSaveMode"/>.</exception>
     /// <param name="path">The path of the file to write.</param>
     /// <param name="checksums">What to do with the <c>CHECKSUM</c> and <c>DATASUM</c> keywords.</param>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="checksums"/> is not a value of <see cref="ChecksumPolicy"/>.</exception>
     /// <param name="mode">Whether an existing file may be replaced.</param>
     /// <param name="cancellationToken">The token that cancels the save.</param>
     public void Save(string path, ChecksumPolicy checksums, FitsSaveMode mode, CancellationToken cancellationToken = default) =>
@@ -551,12 +573,13 @@ public sealed class FitsFile : IReadOnlyList<Hdu>, IDisposable
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="mode"/> is not a value of <see cref="FitsSaveMode"/>.</exception>
     /// <param name="path">The path of the file to write.</param>
     /// <param name="checksums">What to do with the <c>CHECKSUM</c> and <c>DATASUM</c> keywords.</param>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="checksums"/> is not a value of <see cref="ChecksumPolicy"/>.</exception>
     /// <param name="mode">Whether an existing file may be replaced.</param>
     /// <param name="cancellationToken">A token that cancels the save.</param>
     public async Task SaveAsync(string path, ChecksumPolicy checksums = ChecksumPolicy.Auto, FitsSaveMode mode = FitsSaveMode.Overwrite,
         CancellationToken cancellationToken = default)
     {
-        var target = BeginPathSave(path, mode, cancellationToken);
+        var target = BeginPathSave(path, checksums, mode, cancellationToken);
         SaveTransaction? written = null;
         try
         {
@@ -580,7 +603,7 @@ public sealed class FitsFile : IReadOnlyList<Hdu>, IDisposable
 
     private void SaveToPath(string path, ChecksumPolicy checksums, FitsSaveMode mode, CancellationToken cancellationToken)
     {
-        var target = BeginPathSave(path, mode, cancellationToken);
+        var target = BeginPathSave(path, checksums, mode, cancellationToken);
         SaveTransaction? written = null;
         try
         {
@@ -601,10 +624,11 @@ public sealed class FitsFile : IReadOnlyList<Hdu>, IDisposable
     /// <summary>Where a save to a path writes, and how it puts the file in place.</summary>
     private sealed record PathSave(string Full, string Temp, bool CreateNew, bool OverwritingSource);
 
-    private PathSave BeginPathSave(string path, FitsSaveMode mode, CancellationToken cancellationToken)
+    private PathSave BeginPathSave(string path, ChecksumPolicy checksums, FitsSaveMode mode, CancellationToken cancellationToken)
     {
         ArgumentException.ThrowIfNullOrEmpty(path);
         ObjectDisposedException.ThrowIf(_disposed, this);
+        RequireKnown(checksums);
         if (mode is not (FitsSaveMode.Overwrite or FitsSaveMode.CreateNew))
             throw new ArgumentOutOfRangeException(nameof(mode), mode, "Unknown save mode.");
         bool createNew = mode == FitsSaveMode.CreateNew;

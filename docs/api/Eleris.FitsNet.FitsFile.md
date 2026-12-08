@@ -231,6 +231,10 @@ public void Save(Stream stream, ChecksumPolicy checksums = ChecksumPolicy.Auto)
 - `stream` — The destination.
 - `checksums` — What to do with the CHECKSUM and DATASUM keywords.
 
+**Exceptions**
+
+- [`ArgumentOutOfRangeException`](https://learn.microsoft.com/dotnet/api/system.argumentoutofrangeexception) — `checksums` is not a value of [`ChecksumPolicy`](Eleris.FitsNet.ChecksumPolicy.md).
+
 <a id="eleris-fitsnet-fitsfile-save-system-string-eleris-fitsnet-checksumpolicy"></a>
 ### `Save(string, ChecksumPolicy)`
 
@@ -248,6 +252,7 @@ public void Save(string path, ChecksumPolicy checksums = ChecksumPolicy.Auto)
 **Exceptions**
 
 - [`IOException`](https://learn.microsoft.com/dotnet/api/system.io.ioexception) — The file could not be written or put in place. When the file this instance reads from was being replaced and could not be reopened afterwards (or, in the worst case, after a failed replacement), the instance can no longer read its data: dispose it and open the file again; the message says which case it is.
+- [`ArgumentOutOfRangeException`](https://learn.microsoft.com/dotnet/api/system.argumentoutofrangeexception) — `checksums` is not a value of [`ChecksumPolicy`](Eleris.FitsNet.ChecksumPolicy.md).
 
 <a id="eleris-fitsnet-fitsfile-save-system-io-stream-eleris-fitsnet-checksumpolicy-system-threading-cancellationtoken"></a>
 ### `Save(Stream, ChecksumPolicy, CancellationToken)`
@@ -267,6 +272,7 @@ public void Save(Stream stream, ChecksumPolicy checksums, CancellationToken canc
 **Exceptions**
 
 - [`OperationCanceledException`](https://learn.microsoft.com/dotnet/api/system.operationcanceledexception) — `cancellationToken` was cancelled before the file was written completely.
+- [`ArgumentOutOfRangeException`](https://learn.microsoft.com/dotnet/api/system.argumentoutofrangeexception) — `checksums` is not a value of [`ChecksumPolicy`](Eleris.FitsNet.ChecksumPolicy.md).
 
 <a id="eleris-fitsnet-fitsfile-save-system-string-eleris-fitsnet-checksumpolicy-system-threading-cancellationtoken"></a>
 ### `Save(string, ChecksumPolicy, CancellationToken)`
@@ -287,6 +293,7 @@ public void Save(string path, ChecksumPolicy checksums, CancellationToken cancel
 
 - [`OperationCanceledException`](https://learn.microsoft.com/dotnet/api/system.operationcanceledexception) — `cancellationToken` was cancelled before the file was put in place.
 - [`IOException`](https://learn.microsoft.com/dotnet/api/system.io.ioexception) — The file could not be written or put in place (see [`FitsFile.Save`](#eleris-fitsnet-fitsfile-save-system-string-eleris-fitsnet-checksumpolicy)).
+- [`ArgumentOutOfRangeException`](https://learn.microsoft.com/dotnet/api/system.argumentoutofrangeexception) — `checksums` is not a value of [`ChecksumPolicy`](Eleris.FitsNet.ChecksumPolicy.md).
 
 <a id="eleris-fitsnet-fitsfile-save-system-string-eleris-fitsnet-checksumpolicy-eleris-fitsnet-fitssavemode-system-threading-cancellationtoken"></a>
 ### `Save(string, ChecksumPolicy, FitsSaveMode, CancellationToken)`
@@ -310,6 +317,7 @@ public void Save(string path, ChecksumPolicy checksums, FitsSaveMode mode, Cance
 - [`OperationCanceledException`](https://learn.microsoft.com/dotnet/api/system.operationcanceledexception) — `cancellationToken` was cancelled before the file was put in place.
 - [`IOException`](https://learn.microsoft.com/dotnet/api/system.io.ioexception) — The file could not be written or put in place (see [`FitsFile.Save`](#eleris-fitsnet-fitsfile-save-system-string-eleris-fitsnet-checksumpolicy)).
 - [`ArgumentOutOfRangeException`](https://learn.microsoft.com/dotnet/api/system.argumentoutofrangeexception) — `mode` is not a value of [`FitsSaveMode`](Eleris.FitsNet.FitsSaveMode.md).
+- [`ArgumentOutOfRangeException`](https://learn.microsoft.com/dotnet/api/system.argumentoutofrangeexception) — `checksums` is not a value of [`ChecksumPolicy`](Eleris.FitsNet.ChecksumPolicy.md).
 
 <a id="eleris-fitsnet-fitsfile-saveasync-system-io-stream-eleris-fitsnet-checksumpolicy-system-threading-cancellationtoken"></a>
 ### `SaveAsync(Stream, ChecksumPolicy, CancellationToken)`
@@ -329,6 +337,7 @@ public Task SaveAsync(Stream stream, ChecksumPolicy checksums = ChecksumPolicy.A
 **Exceptions**
 
 - [`OperationCanceledException`](https://learn.microsoft.com/dotnet/api/system.operationcanceledexception) — `cancellationToken` was cancelled before the file was written completely.
+- [`ArgumentOutOfRangeException`](https://learn.microsoft.com/dotnet/api/system.argumentoutofrangeexception) — `checksums` is not a value of [`ChecksumPolicy`](Eleris.FitsNet.ChecksumPolicy.md).
 
 <a id="eleris-fitsnet-fitsfile-saveasync-system-string-eleris-fitsnet-checksumpolicy-eleris-fitsnet-fitssavemode-system-threading-cancellationtoken"></a>
 ### `SaveAsync(string, ChecksumPolicy, FitsSaveMode, CancellationToken)`
@@ -352,6 +361,7 @@ public Task SaveAsync(string path, ChecksumPolicy checksums = ChecksumPolicy.Aut
 - [`OperationCanceledException`](https://learn.microsoft.com/dotnet/api/system.operationcanceledexception) — `cancellationToken` was cancelled before the file was put in place.
 - [`IOException`](https://learn.microsoft.com/dotnet/api/system.io.ioexception) — The file could not be written or put in place (see [`FitsFile.Save`](#eleris-fitsnet-fitsfile-save-system-string-eleris-fitsnet-checksumpolicy)).
 - [`ArgumentOutOfRangeException`](https://learn.microsoft.com/dotnet/api/system.argumentoutofrangeexception) — `mode` is not a value of [`FitsSaveMode`](Eleris.FitsNet.FitsSaveMode.md).
+- [`ArgumentOutOfRangeException`](https://learn.microsoft.com/dotnet/api/system.argumentoutofrangeexception) — `checksums` is not a value of [`ChecksumPolicy`](Eleris.FitsNet.ChecksumPolicy.md).
 
 <a id="eleris-fitsnet-fitsfile-verifychecksums"></a>
 ### `VerifyChecksums()`
