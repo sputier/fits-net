@@ -204,7 +204,7 @@ public class AsyncIoTests
         Assert.Equal(Planes.Save(a, checksums), await SaveAsync(b, checksums));
         Assert.Equal(Planes.Save(a, ChecksumPolicy.Auto), await SaveAsync(b, ChecksumPolicy.Auto));
 
-        Assert.Equal(Planes.Save(new FitsFile()), await SaveAsync(new FitsFile(), checksums));
+        Assert.Equal(Planes.Save(new FitsFile(), checksums), await SaveAsync(new FitsFile(), checksums));
     }
 
     [Fact]
